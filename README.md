@@ -1,6 +1,27 @@
 # Nekopara GPT-SoVITS Dataset Builder
 
-Sistem otomasi pipeline dataset TTS Jepang (format **GPT-SoVITS**: Mono, 32000 Hz, PCM 16-bit WAV + `metadata.list`) dari aset lokal seri game **NEKOPARA** (**Vol. 0, Vol. 1, Vol. 2, Vol. 3, Vol. 4, Extra, dan After**), dilengkapi **Offline Dataset Viewer (`index.html`)**.
+[![HuggingFace Dataset](https://img.shields.io/badge/HuggingFace-nekopara--jp--en--speech-ffd21e?style=for-the-badge&logo=huggingface&logoColor=000)](https://huggingface.co/datasets/deryana/nekopara-jp-en-speech)
+![Clips](https://img.shields.io/badge/Total_Clips-14%2C418-f472b6?style=for-the-badge)
+![Series](https://img.shields.io/badge/Series-7_Titles-60a5fa?style=for-the-badge)
+
+Sistem otomasi pipeline dataset TTS Jepang (format **GPT-SoVITS**: Mono, 32000 Hz, PCM 16-bit WAV + `metadata.list`) dari aset lokal seri game **NEKOPARA** (**Vol. 0, Vol. 1, Vol. 2, Vol. 3, Vol. 4, Extra, dan After**), dilengkapi **Offline Dataset Viewer (`index.html`)** dan **HuggingFace Parquet Exporter (`export_hf_dataset.py`)**.
+
+## Main Character Showcase
+
+<table>
+  <tr>
+    <td align="center" width="25%"><img src="https://huggingface.co/datasets/deryana/nekopara-jp-en-speech/resolve/main/assets/chocola.png" height="170" alt="Chocola"/><br/><b>Chocola</b> (1,574)</td>
+    <td align="center" width="25%"><img src="https://huggingface.co/datasets/deryana/nekopara-jp-en-speech/resolve/main/assets/vanilla.png" height="170" alt="Vanilla"/><br/><b>Vanilla</b> (1,761)</td>
+    <td align="center" width="25%"><img src="https://huggingface.co/datasets/deryana/nekopara-jp-en-speech/resolve/main/assets/azuki.png" height="170" alt="Azuki"/><br/><b>Azuki</b> (1,663)</td>
+    <td align="center" width="25%"><img src="https://huggingface.co/datasets/deryana/nekopara-jp-en-speech/resolve/main/assets/maple.png" height="170" alt="Maple"/><br/><b>Maple</b> (2,115)</td>
+  </tr>
+  <tr>
+    <td align="center" width="25%"><img src="https://huggingface.co/datasets/deryana/nekopara-jp-en-speech/resolve/main/assets/coconut.png" height="170" alt="Coconut"/><br/><b>Coconut</b> (1,486)</td>
+    <td align="center" width="25%"><img src="https://huggingface.co/datasets/deryana/nekopara-jp-en-speech/resolve/main/assets/cinnamon.png" height="170" alt="Cinnamon"/><br/><b>Cinnamon</b> (1,676)</td>
+    <td align="center" width="25%"><img src="https://huggingface.co/datasets/deryana/nekopara-jp-en-speech/resolve/main/assets/shigure.png" height="170" alt="Shigure"/><br/><b>Shigure</b> (2,348)</td>
+    <td align="center" width="25%"><img src="https://huggingface.co/datasets/deryana/nekopara-jp-en-speech/resolve/main/assets/fraise.png" height="170" alt="Fraise"/><br/><b>Fraise</b> (989)</td>
+  </tr>
+</table>
 
 ---
 
