@@ -1,82 +1,153 @@
 # Nekopara GPT-SoVITS Dataset Builder
 
-Sistem otomasi pipeline dataset TTS Jepang (format **GPT-SoVITS**: Mono, 32000 Hz, PCM 16-bit WAV + `metadata.list`) dari aset game lokal KiriKiri Z.
+Sistem otomasi pipeline dataset TTS Jepang (format **GPT-SoVITS**: Mono, 32000 Hz, PCM 16-bit WAV + `metadata.list`) dari aset lokal seri game **NEKOPARA** (**Vol. 0, Vol. 1, Vol. 2, Vol. 3, Vol. 4, Extra, dan After**), dilengkapi **Offline Dataset Viewer (`index.html`)**.
+
+---
+
+## Ringkasan Engine & Metode per Volume
+
+| Judul | Engine & Arsitektur | Format Arsip & Script | Enkripsi | Metode Ekstraksi & Matching |
+| :--- | :--- | :--- | :--- | :--- |
+| **Vol. 0** | KiriKiri Z (32-bit) | `.xp3` / `.scn` (PSB/MDF) | XOR `adlr ^ 0x1A` (nama file hash MD5) | Unpack XP3 + `decrypt_offline.py` + Faster-Whisper (`small`) & Hungarian match |
+| **Vol. 1** | KiriKiri Z (32-bit) | `.xp3` / `.scn` (PSB/MDF) | XOR `adlr ^ 0x1A` (nama file hash MD5) | Unpack XP3 offline + `build_vol1_dataset.py` (Whisper `small` + match) |
+| **Vol. 2** | KiriKiri Z (32-bit) | `.xp3` / `.scn` (PSB/MDF) | XOR `adlr ^ 0x1A` (nama file hash MD5) | Unpack XP3 offline + `build_vol2_dataset.py` (Whisper `small` + match) |
+| **Extra** | KiriKiri Z (32-bit) | `data.xp3`, `koneko.xp3` / `.scn` (PSB/MDF) | XOR `adlr ^ 0x1A` (nama file hash MD5) | Unpack XP3 offline + `build_extra_dataset.py` (Whisper `small` + match) |
+| **Vol. 3** | **CatSystem2** (32-bit) | `.int` (`scene.int`, `update00.int`, `pcm_*.int`) / `CatScene` (`.cst`) | CatSystem2 KIF (`__key__.dat`) | Extract via **GARbro GUI** + `build_vol3_dataset.py` (parser `.cst` + Whisper `small` + match) |
+| **Vol. 4** | KiriKiri Z (32-bit) | `vol4voice.xp3`, `vol4.xp3` / `.txt.scn` (PSB) | **Tidak terenkripsi** (nama file asli) | Unpack XP3 polos + `build_vol4_dataset.py` (**100% direct filename match**, tanpa Whisper) |
+| **After** | KiriKiri Z (32-bit) | `after.xp3` / `.txt.scn` (PSB) | **Tidak terenkripsi** (nama file asli) | Unpack XP3 polos + `build_after_dataset.py` (**direct filename match**, tanpa Whisper) |
+
+> **Catatan:** Aset E-mote (`emote.xp3`, `emotewin.xp3`, `psz.int`, dll.) **tidak diperlukan** untuk dataset TTS dan selalu dilewati.
+
+---
 
 ## Struktur Proyek
-- `plugin_src/krkr_auto_dumper.cpp` + `krkr_auto_dumper.def` — Plugin C++ 32-bit x86 (`V2Link` / `V2Unlink`) untuk mengekspor `.ogg` dan `.scn` via API internal KiriKiri Z ke `NEKO_DUMP_DIR`.
-- `plugin_src/build_plugin.bat` & `plugin_src/build_plugin.ps1` — Skrip kompilasi DLL ke `plugin/auto_dumper.dll`.
-- `run_pipeline.py` — Master orchestrator (Tahap 1–4: Ekstraksi otomatis, Dekompilasi `.scn` -> `.json`, Pairing & pembersihan teks, Konversi FFmpeg + filter durasi 1.5s–12.0s).
-- `build_nekopara_dataset.py` — Modul inti parser, text cleaner, matcher, dan FFmpeg converter.
+
+### Builder per Volume (Siap Pakai)
+- `build_vol1_dataset.py` — Parser PSB + Faster-Whisper (`small`) + `linear_sum_assignment` + FFmpeg WAV (Vol. 1)
+- `build_vol2_dataset.py` — Sama seperti Vol. 1 untuk NEKOPARA Vol. 2
+- `build_extra_dataset.py` — Sama seperti Vol. 1 untuk NEKOPARA Extra (`data.xp3` + `koneko.xp3`)
+- `build_vol3_dataset.py` — Parser `CatScene` (`.cst`) + deteksi header `OggS` + Faster-Whisper (`small`) + FFmpeg WAV (Vol. 3)
+- `build_vol4_dataset.py` — Parser PSB (`entry[1]`/`entry[2]`) + direct filename match + `ffprobe` + FFmpeg WAV (Vol. 4)
+- `build_after_dataset.py` — Sama seperti Vol. 4 untuk NEKOPARA After
+- `generate_viewer.py` — Generator `index.html` offline bergaya Dataset Viewer (audio player + transkrip JP + filter karakter + search + sort)
+
+### Modul Inti & Utilitas Lama
+- `psb_parser.py` — Parser pure-Python untuk format `.scn` (PSB / MDF) tanpa butuh `PsbDecompile.exe`.
+- `make_manifest.py` & `decrypt_offline.py` — Generator manifest XP3 dan dekriptor offline `adlr ^ 0x1A`.
+- `run_pipeline.py` & `build_nekopara_dataset.py` — Pipeline generik dan modul core.
+- `plugin_src/` — Source plugin C++ (`krkr_auto_dumper.cpp`) + skrip build DLL.
 
 ---
 
 ## Panduan Instalasi Dependency (Windows PowerShell)
 
-1. **Python 3.10+** (sudah termasuk `venv` & stdlib; opsional `pip install -r requirements.txt` untuk `tqdm`).
-2. **FFmpeg** (pastikan `ffmpeg.exe` ada di `PATH`):
+1. **Python 3.10+** dan paket Python yang dibutuhkan:
+   ```powershell
+   pip install faster-whisper scipy numpy
+   ```
+   *(Opsional `pip install -r requirements.txt` untuk `tqdm`.)*
+2. **FFmpeg & FFprobe** (pastikan `ffmpeg.exe` dan `ffprobe.exe` ada di `PATH`):
    ```powershell
    winget install Gyan.FFmpeg
    ```
-3. **Compiler C++ 32-bit x86** (untuk membangun `plugin/auto_dumper.dll`):
-   - **Opsi A — MinGW-w64 (32-bit `i686-w64-mingw32-g++`):**
-     Install via MSYS2 (`pacman -S mingw-w64-i686-gcc`) lalu tambahkan `C:\msys64\mingw32\bin` ke `PATH`.
-   - **Opsi B — MSVC x86:**
-     Install Visual Studio Build Tools (Desktop development with C++) dan jalankan dari **x86 Native Tools Command Prompt for VS**.
-4. **FreeMote (`PsbDecompile.exe`)**:
-   Unduh rilis FreeMote dan letakkan `PsbDecompile.exe` di folder yang mudah diakses (atau tambahkan ke `PATH`).
+3. **GARbro** (khusus ekstraksi **NEKOPARA Vol. 3** yang memakai arsip `.int` CatSystem2).
 
 ---
 
-## Cara Penggunaan
+## Panduan Step-by-Step Menjalankan
 
-### 1. Build Plugin C++ (`auto_dumper.dll`)
-*(Lewati langkah ini jika input Anda sudah berupa hasil ekstrak `.ogg` + `.scn`/`.json`)*
+### Step 1 — Siapkan Raw Dump (`_raw_dump/`)
+- **Vol. 0, Vol. 1, Vol. 2, Extra, Vol. 4, After:**
+  File `.ogg` dan `.scn` diekstrak ke `D:\dekstop-pet-ai\dataset\<vol>\_raw_dump\voice\` dan `scn\`.
+- **Khusus Vol. 3 (via `GARbro.GUI.exe`):**
+  1. Buka `GARbro.GUI.exe` -> arahkan ke folder `NEKOPARA Vol. 3`.
+  2. Biarkan setting extract default (`Extract images` centang `as is`, `Extract audio` centang, **jangan** centang `Convert audio to common format`).
+  3. Extract ke folder berikut:
+     - `scene.int` -> `D:\dekstop-pet-ai\dataset\vol3\_raw_dump\scn\`
+     - `update00.int` -> `D:\dekstop-pet-ai\dataset\vol3\_raw_dump\update\`
+     - `pcm_a.int` s/d `pcm_l.int`, `pcm_x.int`, `pcm_y.int` -> `D:\dekstop-pet-ai\dataset\vol3\_raw_dump\voice\`
+     *(Abaikan `pcm_tag.int`, `psz.int`, `image_*.int`, `bgm.int`, `se.int`, `movie.int`.)*
+
+### Step 2 — Jalankan Script Build Dataset
+Semua script dilengkapi live progress bar + ETA di terminal, dan untuk script berbasis Whisper akan menyimpan cache progres tiap 50 file di `_raw_dump\asr_cache.json` (aman dilanjutkan jika di-interrupt).
+
 ```powershell
+cd D:\nekopara_dataset_builder
+
+# Pilih volume yang ingin diproses:
+python build_vol1_dataset.py
+python build_vol2_dataset.py
+python build_extra_dataset.py
+python build_vol3_dataset.py
+python build_vol4_dataset.py
+python build_after_dataset.py
+```
+
+### Step 3 — Generate Offline Dataset Viewer (`index.html`)
+```powershell
+# Generate sekaligus untuk Vol. 0 dan Vol. 1 (default):
+python generate_viewer.py
+
+# Atau generate untuk folder output tertentu:
+python generate_viewer.py D:\dekstop-pet-ai\dataset\vol2\gpt_sovits
+python generate_viewer.py D:\dekstop-pet-ai\dataset\extra\gpt_sovits
+python generate_viewer.py D:\dekstop-pet-ai\dataset\vol3\gpt_sovits
+python generate_viewer.py D:\dekstop-pet-ai\dataset\vol4\gpt_sovits
+python generate_viewer.py D:\dekstop-pet-ai\dataset\after\gpt_sovits
+```
+Buka `index.html` langsung dengan **double-click** di File Explorer (tidak perlu web server).
+
+---
+
+## Daftar Semua Command Penting
+
+```powershell
+# 1. Build Dataset per Volume
+python build_vol1_dataset.py
+python build_vol2_dataset.py
+python build_extra_dataset.py
+python build_vol3_dataset.py
+python build_vol4_dataset.py
+python build_after_dataset.py
+
+# 2. Generate Offline HTML Dataset Viewer (bisa multi-argumen)
+python generate_viewer.py `
+    D:\dekstop-pet-ai\dataset\vol0\gpt_sovits `
+    D:\dekstop-pet-ai\dataset\vol1\gpt_sovits `
+    D:\dekstop-pet-ai\dataset\vol2\gpt_sovits `
+    D:\dekstop-pet-ai\dataset\extra\gpt_sovits `
+    D:\dekstop-pet-ai\dataset\vol3\gpt_sovits `
+    D:\dekstop-pet-ai\dataset\vol4\gpt_sovits `
+    D:\dekstop-pet-ai\dataset\after\gpt_sovits
+
+# 3. Cek syntax seluruh script Python
+python -m py_compile build_vol1_dataset.py build_vol2_dataset.py build_vol3_dataset.py build_vol4_dataset.py build_extra_dataset.py build_after_dataset.py generate_viewer.py
+
+# 4. Menjalankan Unit Tests
+python -m unittest discover -s tests -v
+
+# 5. (Opsional) Master Pipeline Generik & Build Plugin C++
+python run_pipeline.py
 .\plugin_src\build_plugin.ps1
 ```
-Output: `plugin\auto_dumper.dll`
-
-### 2. Jalankan Master Pipeline (`run_pipeline.py`)
-
-**Mode Interaktif** (akan menanyakan path game/raw, folder output, dan `PsbDecompile.exe`):
-```powershell
-python run_pipeline.py
-```
-
-**Mode CLI (Non-Interaktif):**
-```powershell
-python run_pipeline.py `
-    --game-dir "D:\Games\NEKOPARA Vol. 0" `
-    --output-dir "D:\datasets\nekopara_vol0" `
-    --psb-tool "D:\Tools\FreeMote\PsbDecompile.exe" `
-    --no-interactive
-```
-
-> **Catatan:** Jika `--game-dir` (atau `--raw-dir`) sudah berisi file `.ogg` dan `.scn`/`.json`, Tahap 1 (peluncuran game) otomatis dilewati dan pipeline langsung masuk ke Tahap 2.
 
 ---
 
 ## Output Dataset (GPT-SoVITS)
 ```text
-<output-dir>/
-├── decompiled_json/
-├── summary.json
+D:\dekstop-pet-ai\dataset\<vol>\gpt_sovits\
+├── index.html             # Offline Dataset Viewer (audio + transkrip)
+├── all_characters.list    # Gabungan metadata seluruh karakter
+├── matched_report.json    # Laporan sampel lolos filter (durasi & similarity)
+├── needs_review.json      # Sampel di luar threshold untuk review manual
 ├── chocola/
-│   ├── wavs/*.wav
+│   ├── wavs/*.wav         # Mono, 32000 Hz, PCM 16-bit
 │   └── metadata.list
-├── maple/
-│   ├── wavs/*.wav
-│   └── metadata.list
-└── others/
+└── <karakter_lain>/
     ├── wavs/*.wav
     └── metadata.list
 ```
-Format `metadata.list`:
+Format baris `metadata.list`:
 ```text
-chocola/wavs/cho_0001.wav|chocola|ja|ご主人様、おはようございます！
-```
-
-## Menjalankan Unit Tests
-```powershell
-python -m unittest discover -s tests -v
+D:\dekstop-pet-ai\dataset\vol4\gpt_sovits\chocola\wavs\chok_4_00001.wav|chocola|JA|「いにゃっしゃいませー！」
 ```
