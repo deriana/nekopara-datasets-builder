@@ -7,6 +7,7 @@
 #include <string>
 #include <vector>
 #include <fstream>
+#include <map>
 
 typedef wchar_t tjs_char;
 typedef int32_t tjs_int32;
@@ -45,7 +46,8 @@ static void* g_setFilterFuncAddr = nullptr;
 
 typedef FARPROC (WINAPI* PFN_GetProcAddress)(HMODULE hModule, LPCSTR lpProcName);
 static PFN_GetProcAddress g_origGetProcAddress = nullptr;
-static PFN_V2Link g_origTargetV2Link = nullptr;
+static std::map<HMODULE, PFN_V2Link> g_origV2LinkMap;
+static __declspec(thread) HMODULE tls_currentHookModule = nullptr;
 
 static tTVPXP3ArchiveExtractionFilter* FindGlobalFilterPointer(void* fnAddr) {
     if (!fnAddr) return nullptr;
@@ -61,7 +63,9 @@ static tTVPXP3ArchiveExtractionFilter* FindGlobalFilterPointer(void* fnAddr) {
     return nullptr;
 }
 
-static HRESULT __stdcall HookedV2Link(iTVPFunctionExporter* exporter) {
+static PFN_V2Link g_origEmoteV2Link = nullptr;
+
+static HRESULT __stdcall HookedEmoteV2Link(iTVPFunctionExporter* exporter) {
     if (exporter && !g_capturedExporter) {
         g_capturedExporter = exporter;
         const char* names[] = {
@@ -73,15 +77,18 @@ static HRESULT __stdcall HookedV2Link(iTVPFunctionExporter* exporter) {
             g_pGlobalFilterVar = FindGlobalFilterPointer(funcs[0]);
         }
     }
-    return g_origTargetV2Link ? g_origTargetV2Link(exporter) : E_FAIL;
+    return g_origEmoteV2Link ? g_origEmoteV2Link(exporter) : E_FAIL;
 }
 
 static FARPROC WINAPI HookedGetProcAddress(HMODULE hModule, LPCSTR lpProcName) {
     FARPROC proc = g_origGetProcAddress(hModule, lpProcName);
     if (proc && lpProcName && ((uintptr_t)lpProcName > 0xFFFF)) {
-        if (strcmp(lpProcName, "V2Link") == 0 && !g_origTargetV2Link) {
-            g_origTargetV2Link = reinterpret_cast<PFN_V2Link>(proc);
-            return reinterpret_cast<FARPROC>(&HookedV2Link);
+        if (strcmp(lpProcName, "V2Link") == 0) {
+            HMODULE hEmote = GetModuleHandleW(L"emotedriver.dll");
+            if (hEmote && hModule == hEmote && !g_origEmoteV2Link) {
+                g_origEmoteV2Link = reinterpret_cast<PFN_V2Link>(proc);
+                return reinterpret_cast<FARPROC>(&HookedEmoteV2Link);
+            }
         }
     }
     return proc;
@@ -293,6 +300,39 @@ static DWORD WINAPI DumperWorkerThread(LPVOID lpParam) {
     return 0;
 }
 
+static HMODULE g_hOrigEmote = nullptr;
+
+extern "C" HRESULT __stdcall V2Link(iTVPFunctionExporter* exporter) {
+    if (exporter && !g_capturedExporter) {
+        g_capturedExporter = exporter;
+        const char* names[] = {
+            "void ::TVPSetXP3ArchiveExtractionFilter(tTVPXP3ArchiveExtractionFilter)"
+        };
+        void* funcs[1] = { nullptr };
+        if (exporter->QueryFunctionsByNarrowString(names, funcs, 1) && funcs[0]) {
+            g_setFilterFuncAddr = funcs[0];
+            g_pGlobalFilterVar = FindGlobalFilterPointer(funcs[0]);
+        }
+    }
+    if (!g_hOrigEmote) {
+        g_hOrigEmote = LoadLibraryW(L"emotedriver_orig.dll");
+    }
+    if (g_hOrigEmote) {
+        auto origLink = reinterpret_cast<PFN_V2Link>(GetProcAddress(g_hOrigEmote, "V2Link"));
+        if (origLink) return origLink(exporter);
+    }
+    return S_OK;
+}
+
+extern "C" HRESULT __stdcall V2Unlink() {
+    if (g_hOrigEmote) {
+        typedef HRESULT (__stdcall* PFN_V2Unlink)();
+        auto origUnlink = reinterpret_cast<PFN_V2Unlink>(GetProcAddress(g_hOrigEmote, "V2Unlink"));
+        if (origUnlink) return origUnlink();
+    }
+    return S_OK;
+}
+
 BOOL APIENTRY DllMain(HMODULE hModule, DWORD ul_reason_for_call, LPVOID lpReserved) {
     (void)lpReserved;
     if (ul_reason_for_call == DLL_PROCESS_ATTACH) {
@@ -300,7 +340,6 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD ul_reason_for_call, LPVOID lpReserv
         wchar_t envBuf[32768] = { 0 };
         DWORD len = GetEnvironmentVariableW(L"NEKO_DUMP_DIR", envBuf, 32768);
         if (len > 0 && len < 32768) {
-            InstallIATHookGetProcAddress();
             std::wstring* dumpDir = new std::wstring(envBuf);
             CreateThread(nullptr, 0, DumperWorkerThread, dumpDir, 0, nullptr);
         }

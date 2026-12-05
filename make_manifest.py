@@ -50,8 +50,14 @@ def parse_xp3_index(xp3_path: pathlib.Path) -> list[tuple[str, int]]:
 
 
 def main() -> None:
-    game_dir = pathlib.Path(r"E:\Steam\steamapps\common\NEKOPARA Vol. 0")
-    dump_dir = pathlib.Path(r"D:\dekstop-pet-ai\dataset\vol0\_raw_dump")
+    # VOLUMUE 0
+    # game_dir = pathlib.Path(r"E:\Steam\steamapps\common\NEKOPARA Vol. 0")
+    # dump_dir = pathlib.Path(r"D:\dekstop-pet-ai\dataset\vol0\_raw_dump")
+    # dump_dir.mkdir(parents=True, exist_ok=True)
+
+    # VOLUME 1
+    game_dir = pathlib.Path(r"E:\Steam\steamapps\common\NEKOPARA Vol. 1")
+    dump_dir = pathlib.Path(r"D:\dekstop-pet-ai\dataset\vol1\_raw_dump")
     dump_dir.mkdir(parents=True, exist_ok=True)
 
     uris: list[str] = []
