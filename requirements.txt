@@ -1,0 +1,7 @@
+# Core pipeline uses Python 3.10+ stdlib (wave, json, subprocess, pathlib).
+# Optional packages for enhanced progress bars and audio/charset utilities:
+tqdm>=4.66.0
+soundfile>=0.12.1
+numpy>=1.26.0
+librosa>=0.10.1
+charset-normalizer>=3.3.0

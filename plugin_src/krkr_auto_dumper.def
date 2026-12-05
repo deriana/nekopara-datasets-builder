@@ -1,0 +1,4 @@
+LIBRARY auto_dumper
+EXPORTS
+    V2Link
+    V2Unlink

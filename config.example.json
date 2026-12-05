@@ -1,0 +1,27 @@
+{
+  "audio": {
+    "sample_rate": 32000,
+    "channels": 1,
+    "sample_format": "pcm_s16le",
+    "ffmpeg_timeout_sec": 60
+  },
+  "pairing": {
+    "minimum_confidence": 0.75,
+    "high_confidence": 0.95,
+    "allow_ambiguous": false
+  },
+  "text": {
+    "language": "ja",
+    "preserve_punctuation": true,
+    "flag_action_only_lines": true
+  },
+  "decompiler": {
+    "timeout_sec": 60,
+    "extra_args": []
+  },
+  "output": {
+    "format": "gpt_sovits",
+    "metadata_template": "{audio_path}|{speaker_name}|{language}|{text}",
+    "relative_paths": true
+  }
+}

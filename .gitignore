@@ -1,0 +1,52 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+*.egg-info/
+
+# C/C++ build artifacts & compiled binaries
+*.obj
+*.o
+*.lib
+*.exp
+*.dll
+*.exe
+*.pdb
+*.ilk
+*.idb
+plugin/
+
+# Archives
+*.zip
+*.7z
+*.rar
+*.tar.gz
+
+# Datasets, raw dumps & game assets
+dataset/
+datasets/
+output_dataset/
+_raw_dump/
+decompiled_json/
+raw/
+extracted/
+*.wav
+*.ogg
+*.opus
+*.scn
+*.xp3
+*.flag
+*.log
+metadata.list
+summary.json
+manifest.txt
+
+# OS / IDE
+Thumbs.db
+.DS_Store
+.vscode/
+.idea/

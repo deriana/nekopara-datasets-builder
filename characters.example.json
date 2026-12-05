@@ -1,0 +1,26 @@
+{
+  "chocola": {
+    "names": ["ショコラ", "Chocola", "chocola"],
+    "prefixes": ["cho_"]
+  },
+  "vanilla": {
+    "names": ["バニラ", "Vanilla", "vanilla"],
+    "prefixes": ["van_"]
+  },
+  "maple": {
+    "names": ["メイプル", "Maple", "maple"],
+    "prefixes": ["mei_"]
+  },
+  "cinnamon": {
+    "names": ["シナモン", "Cinnamon", "cinnamon"],
+    "prefixes": ["cin_"]
+  },
+  "azuki": {
+    "names": ["アズキ", "Azuki", "azuki"],
+    "prefixes": ["azu_"]
+  },
+  "coconut": {
+    "names": ["ココナツ", "Coconut", "coconut"],
+    "prefixes": ["coc_"]
+  }
+}
