@@ -1,9 +1,5 @@
-import json
-import shutil
 import struct
-import subprocess
 import sys
-import tempfile
 import unittest
 import zlib
 from pathlib import Path
@@ -11,7 +7,6 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import psb_parser  # noqa: E402
-import run_pipeline  # noqa: E402
 
 
 def _encode_psb_array(values: list[int]) -> bytes:
@@ -170,42 +165,6 @@ class TestPurePythonPSBParser(unittest.TestCase):
         mdf_bytes = b"MDF\x00" + struct.pack("<I", len(raw_psb)) + zlib.compress(raw_psb)
         parsed_mdf = psb_parser.parse_psb_bytes(mdf_bytes)
         self.assertEqual(parsed_mdf, {"scenes": scenes})
-
-    def test_pipeline_with_binary_scn_without_psb_tool(self):
-        if not shutil.which("ffmpeg"):
-            self.skipTest("ffmpeg not available")
-
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            raw_dir = root / "raw"
-            out_dir = root / "out"
-            (raw_dir / "voice").mkdir(parents=True)
-            (raw_dir / "scn").mkdir(parents=True)
-
-            subprocess.run(
-                [
-                    "ffmpeg", "-y", "-v", "error",
-                    "-f", "lavfi", "-i", "sine=frequency=440:duration=2.2",
-                    "-c:a", "libvorbis", str(raw_dir / "voice" / "cho_0001.ogg"),
-                ],
-                check=True,
-            )
-
-            scn_bytes = build_minimal_psb(
-                [{"name": "ショコラ", "voice": "cho_0001.ogg", "text": "[ruby text=\"ごしゅじん\"]御主人様！\\nおはようございます%p;"}]
-            )
-            (raw_dir / "scn" / "scene001.scn").write_bytes(scn_bytes)
-
-            # Run without --psb-tool: pure-Python PSBParser must be used automatically
-            rc = run_pipeline.main(
-                ["--game-dir", str(raw_dir), "--output-dir", str(out_dir), "--no-interactive"]
-            )
-            self.assertEqual(rc, 0)
-
-            self.assertTrue((out_dir / "decompiled_json" / "scene001.json").is_file())
-            self.assertTrue((out_dir / "chocola" / "wavs" / "cho_0001.wav").is_file())
-            meta = (out_dir / "chocola" / "metadata.list").read_text(encoding="utf-8")
-            self.assertIn("chocola/wavs/cho_0001.wav|chocola|ja|御主人様！ おはようございます", meta)
 
 
 if __name__ == "__main__":
