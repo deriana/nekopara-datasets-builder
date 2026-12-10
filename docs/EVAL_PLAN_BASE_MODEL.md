@@ -206,6 +206,8 @@ Semua hasil: satu baris per (run, set uji) di `eval/results.csv`; keluaran menta
 
 ## Langkah 1 — Dataset baru (step by step)
 
+> Panduan rinci untuk dijalankan di PC (apa yang diambil/dibuang + alasan, aturan konteks percakapan, issue terkait): [`DATASET_REBUILD_GUIDE.md`](DATASET_REBUILD_GUIDE.md).
+
 ### Temuan kunci dari kode builder
 
 `scripts/tools/extract_scn_script.py` membaca `.scn` per `scenes[].texts[]` (urutan naskah asli sudah ada), tetapi:
