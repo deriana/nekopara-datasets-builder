@@ -12,7 +12,7 @@ Jalankan `python -m nekods ready` (dibuat di langkah A6). Siap kalau **semua** b
 | 1 | `validate` lolos tanpa error | ✅ |
 | 2 | Tiap giliran assistant punya label emosi (`emotions`) | ✅ 440/440 |
 | 3 | Persona JA/EN/ID lengkap untuk 8 karakter (tanpa `_todo`) | ❌ 5 karakter masih template kosong |
-| 4 | Tiap karakter ≥ 40 percakapan JA, data authored ≤ 50% per karakter | ❌ Cinnamon 15, Vanilla 18, Fraise 19, Coconut 34 |
+| 4 | Tiap karakter ≥ 40 percakapan JA, data authored ≤ 65% per karakter | ❌ Cinnamon 15, Vanilla 18, Fraise 19, Coconut 34 |
 | 5 | Multi-turn (≥ 2 pertukaran) ≥ 30% | ❌ 24% |
 | 6 | Tiap emosi ≥ 5% dari semua giliran | ❌ SURPRISED 4% |
 | 7 | `export-train` menghasilkan `train.jsonl` + `validation.jsonl` + `manifest.json`, semua contoh ≤ `MAX_SEQ_LENGTH` token | ❌ belum ada perintahnya |
@@ -20,6 +20,10 @@ Jalankan `python -m nekods ready` (dibuat di langkah A6). Siap kalau **semua** b
 | 9 | Baseline eval model dasar dengan persona baru sudah tercatat di `eval/results.csv` | ❌ |
 | 10 | Notebook `train_qwen25_colab.ipynb` membaca hasil export (bukan dataset lama) | ❌ |
 | 11 | (Opsional, untuk ID) contoh emas terisi + `translate-id` lolos validasi | ❌ |
+
+Batas authored 65% (bukan 50%): Cinnamon hanya punya 15 percakapan naskah yang layak, jadi untuk mencapai 40
+dibutuhkan 25 authored (62,5%). Naskah tetap jadi jangkar gaya; authored ditulis dari persona + tabel relasi yang
+sudah disetujui dan semuanya direview manusia.
 
 ## Fase A — dikerjakan Claude (tanpa menunggu kamu)
 

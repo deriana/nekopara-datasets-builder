@@ -12,7 +12,8 @@ from .export import EVAL_DIR, load_personas, persona_status
 
 CHARS = ["chocola", "vanilla", "azuki", "maple", "cinnamon", "coconut", "shigure", "fraise"]
 MIN_PER_CHAR = 40
-MAX_AUTHORED = 0.5
+# Cinnamon/Vanilla/Fraise hanya punya 15–19 percakapan naskah yang layak; batas 50% membuat target 40 mustahil.
+MAX_AUTHORED = 0.65
 MIN_MULTI_TURN = 0.30
 MIN_EMOTION = 0.05
 MIN_HELDOUT = 3

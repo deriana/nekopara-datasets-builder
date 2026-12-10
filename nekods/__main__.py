@@ -224,6 +224,22 @@ def cmd_export_train(a):
     print(f"-> {a.out / 'export'} (train {m['files']['train']['rows']}, validation {m['files']['validation']['rows']})")
 
 
+def cmd_authored(a):
+    from . import authored
+    rows = authored.load()
+    print(json.dumps(authored.stats(rows), ensure_ascii=False, indent=1))
+    if a.review:
+        items = authored.queue(rows)
+        out = review.write_review(items, _review_path(a, "authored"), "authored",
+                                  f"Review percakapan authored — {len(items)} draf")
+        print(f"review: {out} ({len(items)} item)")
+    if a.merge:
+        path = a.out / "conversations.jsonl"
+        convs, st = authored.merge(list(read_jsonl(path)), rows)
+        write_jsonl(path, convs)
+        print(json.dumps(st, ensure_ascii=False), f"\n-> {path}; jalankan `validate` lalu `export-train`")
+
+
 def cmd_ready(a):
     from . import ready
     res = ready.check(a.out)
@@ -289,6 +305,13 @@ def cmd_apply(a):
     kind = {"address": "address_term", "song": "song_line", "adult_scene": "adult"}.get(kind, kind)
     print(f"{kind}: {review.summarize(dec)}")
     stamp = f"dari review {kind} {Path(a.decisions).name}"
+    if kind == "authored":
+        from . import authored
+        rows = authored.load()
+        print(authored.apply(rows, dec))
+        authored.save(rows)
+        print(f"-> {authored.AUTHORED_DIR}; lanjut: `python -m nekods authored --merge`")
+        return
     if kind in ("conversation", "emotion"):
         path = a.out / "conversations.jsonl"
         convs, cnt = review.apply_conversations(list(read_jsonl(path)), dec)
@@ -426,6 +449,11 @@ def main(argv=None):
     p.add_argument("--max-tokens", type=int, default=1024, help="buang contoh yang lebih panjang (perkiraan token)")
     p.add_argument("--strict", action="store_true", help="tolak persona yang masih draf (_draft/_todo)")
     p.set_defaults(fn=cmd_export_train)
+
+    p = sub.add_parser("authored", help="percakapan authored (config/authored): status, review HTML, gabung ke dataset")
+    p.add_argument("--review", action="store_true", help="buat review/authored.html untuk draf")
+    p.add_argument("--merge", action="store_true", help="gabungkan yang disetujui (status ok) ke conversations.jsonl")
+    p.set_defaults(fn=cmd_authored)
 
     p = sub.add_parser("ready", help="cek semua syarat siap training (docs/READY_TO_TRAIN.md)")
     p.set_defaults(fn=cmd_ready)

@@ -56,7 +56,7 @@ def validate(convs: list[dict], index_ids: dict[str, int] | None = None, min_len
         if c.get("lang") == "ja":
             if any(norm_for_dedup(t) and not JA_SCRIPT.search(t) for t in users + assts):
                 errors["lang_mismatch"].append(cid)
-            if c.get("source") == "script" and any(FEMININE_END.search(u) for u in users):
+            if c.get("source") in ("script", "authored") and any(FEMININE_END.search(u) for u in users):
                 errors["user_feminine_ending"].append(cid)
             if name_policy != "keep" and any("嘉祥" in a for a in assts):
                 (errors if name_policy in ("drop", "user") else warnings)["assistant_mentions_kashou"].append(cid)
