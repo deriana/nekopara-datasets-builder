@@ -1,7 +1,6 @@
 # Rencana: dataset chat v2 → siap training
 
-Status per 2026-12-11. Tujuannya: saat repo dibuka, satu perintah menghasilkan file training yang lolos semua cek
-di bawah, dan notebook Colab tinggal dijalankan.
+**Status 2026-12-11: SIAP TRAINING (10/10).** `python -m nekods ready` hijau semua. Langkah berikutnya: B4 (upload export ke HF private + push), lalu jalankan notebook di Colab.
 
 ## Definisi "siap training" (cek ini)
 
@@ -10,16 +9,16 @@ Jalankan `python -m nekods ready` (dibuat di langkah A6). Siap kalau **semua** b
 | # | Syarat | Sekarang |
 |---|---|---|
 | 1 | `validate` lolos tanpa error | ✅ |
-| 2 | Tiap giliran assistant punya label emosi (`emotions`) | ✅ 440/440 |
-| 3 | Persona JA/EN/ID lengkap untuk 8 karakter (tanpa `_todo`) | ❌ 5 karakter masih template kosong |
-| 4 | Tiap karakter ≥ 40 percakapan JA, data authored ≤ 65% per karakter | ❌ Cinnamon 15, Vanilla 18, Fraise 19, Coconut 34 |
-| 5 | Multi-turn (≥ 2 pertukaran) ≥ 30% | ❌ 24% |
-| 6 | Tiap emosi ≥ 5% dari semua giliran | ❌ SURPRISED 4% |
-| 7 | `export-train` menghasilkan `train.jsonl` + `validation.jsonl` + `manifest.json`, semua contoh ≤ `MAX_SEQ_LENGTH` token | ❌ belum ada perintahnya |
-| 8 | Split test tidak ikut training; set eval dibuat ulang dari split test | ❌ set eval masih versi lama |
-| 9 | Baseline eval model dasar dengan persona baru sudah tercatat di `eval/results.csv` | ❌ |
-| 10 | Notebook `train_qwen25_colab.ipynb` membaca hasil export (bukan dataset lama) | ❌ |
-| 11 | (Opsional, untuk ID) contoh emas terisi + `translate-id` lolos validasi | ❌ |
+| 2 | Tiap giliran assistant punya label emosi (`emotions`) | ✅ 590 giliran JA (naskah 440 + authored) |
+| 3 | Persona JA/EN/ID lengkap untuk 8 karakter (tanpa `_todo`) | ✅ 24 persona disetujui pemilik |
+| 4 | Tiap karakter ≥ 40 percakapan JA, data authored ≤ 65% per karakter | ✅ semua ≥ 40 (naskah + 89 authored) |
+| 5 | Multi-turn (≥ 2 pertukaran) ≥ 30% | ✅ 34,1% |
+| 6 | Tiap emosi ≥ 5% dari semua giliran | ✅ semua ≥ 5% |
+| 7 | `export-train` menghasilkan `train.jsonl` + `validation.jsonl` + `manifest.json`, semua contoh ≤ `MAX_SEQ_LENGTH` token | ✅ train 696, validation 26, maks ±933 token |
+| 8 | Split test tidak ikut training; set eval dibuat ulang dari split test | ✅ heldout 35 butir, 8 karakter, tanpa bocor |
+| 9 | Baseline eval model dasar dengan persona baru sudah tercatat di `eval/results.csv` | ✅ qwen2.5:3b: tag_ok 82,9%, emo_acc 17,1%, markup 11,4% |
+| 10 | Notebook `train_qwen25_colab.ipynb` membaca hasil export (bukan dataset lama) | ✅ |
+| 11 | (Opsional, untuk ID) contoh emas terisi + `translate-id` lolos validasi | ➖ belum (tidak memblokir training pertama) |
 
 Batas authored 65% (bukan 50%): Cinnamon hanya punya 15 percakapan naskah yang layak, jadi untuk mencapai 40
 dibutuhkan 25 authored (62,5%). Naskah tetap jadi jangkar gaya; authored ditulis dari persona + tabel relasi yang
