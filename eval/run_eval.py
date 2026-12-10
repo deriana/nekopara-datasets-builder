@@ -53,6 +53,8 @@ PROMPT_TEMPLATES = {
         "memory_empty": "(なし)",
         "relations_head": "[人間関係]",
         "relation_line": "- {name}:呼び方「{call}」。{view}",
+        "relations_compact": "ほかの人の呼び方:{calls}。",
+        "relation_view": "- {name}:{view}",
     },
     "id": {
         "identity": "Kamu adalah {name}. {role}",
@@ -70,6 +72,8 @@ PROMPT_TEMPLATES = {
         "memory_empty": "(kosong)",
         "relations_head": "[Hubungan]",
         "relation_line": "- {name}: kamu panggil \"{call}\". {view}",
+        "relations_compact": "Panggilanmu ke yang lain: {calls}.",
+        "relation_view": "- {name}: {view}",
     },
     "en": {
         "identity": "You are {name}. {role}",
@@ -87,6 +91,8 @@ PROMPT_TEMPLATES = {
         "memory_empty": "(none)",
         "relations_head": "[Relationships]",
         "relation_line": "- {name}: you call them \"{call}\". {view}",
+        "relations_compact": "How you call others: {calls}.",
+        "relation_view": "- {name}: {view}",
     },
 }
 
@@ -107,18 +113,66 @@ def _filled(v) -> str:
     return v if isinstance(v, str) and v.strip() and not v.startswith("TODO") else ""
 
 
-def relation_lines(persona_id: str, lang: str) -> list[str]:
+RELATION_MODES = ("dynamic", "compact", "full")
+_MENTION_RE: dict[str, re.Pattern] = {}
+
+
+def _others(persona_id: str) -> list[str]:
+    return [c for c in RELATIONS if c not in (persona_id, "kashou")]
+
+
+def _mention_re(char: str) -> re.Pattern:
+    """Nama di semua bahasa + alias + panggilan yang dipakai karakter lain (mis. 'Nuts', 'Coco-chan', 'Azu')."""
+    if char not in _MENTION_RE:
+        info = RELATIONS.get(char, {})
+        terms = {char, *(v for v in info.get("name", {}).values() if _filled(v)), *info.get("aliases", [])}
+        for other in RELATIONS.values():
+            terms |= {v for v in other.get("calls", {}).get(char, {}).values() if _filled(v)}
+        terms = sorted({t for t in terms if t}, key=len, reverse=True)
+        # \b tidak berlaku untuk huruf Jepang; batas kata hanya dipakai untuk istilah huruf Latin
+        alts = [rf"\b{re.escape(t)}\b" if t.isascii() else re.escape(t) for t in terms]
+        _MENTION_RE[char] = re.compile("|".join(alts), re.I)
+    return _MENTION_RE[char]
+
+
+def mentioned_chars(text: str, persona_id: str) -> list[str]:
+    """Karakter lain yang disebut di `text` (nama, alias, atau julukan)."""
+    return [c for c in _others(persona_id) if text and _mention_re(c).search(text)]
+
+
+def relation_lines(persona_id: str, lang: str, mode: str = "full", context: str = "") -> list[str]:
+    """Isi blok [Hubungan].
+
+    full    : satu baris per karakter (panggilan + pandangan) — selalu semua (±700 token prompt di qwen2.5:3b).
+    compact : satu baris panggilan saja.
+    dynamic : baris panggilan + pandangan HANYA untuk karakter yang disebut di `context` (pesan terakhir).
+              Diukur 2026-12-10: token prompt -37%, TTFT ±setengah, kualitas tidak terukur lebih buruk.
+    """
     me = RELATIONS.get(persona_id, {})
-    tmpl = PROMPT_TEMPLATES[lang]["relation_line"]
-    lines = []
-    for other, info in RELATIONS.items():
-        if other in (persona_id, "kashou"):
-            continue
-        name = _filled(info.get("name", {}).get(lang)) or other
-        call = _filled(me.get("calls", {}).get(other, {}).get(lang)) or name
-        view = _filled(me.get("view_of", {}).get(other, {}).get(lang))
-        if view or _filled(me.get("calls", {}).get(other, {}).get(lang)):
-            lines.append(tmpl.format(name=name, call=call, view=view).rstrip())
+    t = PROMPT_TEMPLATES[lang]
+
+    def name_of(o: str) -> str:
+        return _filled(RELATIONS.get(o, {}).get("name", {}).get(lang)) or o.capitalize()
+
+    def call_of(o: str) -> str:
+        return _filled(me.get("calls", {}).get(o, {}).get(lang))
+
+    def view_of(o: str) -> str:
+        return _filled(me.get("view_of", {}).get(o, {}).get(lang))
+
+    if mode == "full":
+        lines = []
+        for o in _others(persona_id):
+            if view_of(o) or call_of(o):
+                lines.append(t["relation_line"].format(name=name_of(o), call=call_of(o) or name_of(o),
+                                                       view=view_of(o)).rstrip())
+        return lines
+    calls = [name_of(o) if (call_of(o) or name_of(o)) == name_of(o) else f"{name_of(o)}={call_of(o)}"
+             for o in _others(persona_id) if call_of(o)]
+    lines = [t["relations_compact"].format(calls=", ".join(calls))] if calls else []
+    if mode == "dynamic":
+        lines += [t["relation_view"].format(name=name_of(o), view=view_of(o))
+                  for o in mentioned_chars(context, persona_id) if view_of(o)]
     return lines
 
 
@@ -132,7 +186,7 @@ def expected_call(persona_id: str, target: str, lang: str) -> str:
 
 # --------------------------------------------------------------------------- prompt
 
-def compile_system_prompt(persona: dict, memory: str | None) -> str:
+def compile_system_prompt(persona: dict, memory: str | None, relations: str = "dynamic", context: str = "") -> str:
     t = PROMPT_TEMPLATES[persona["lang"]]
     tags = " ".join(f"[{e}]" for e in EMOTIONS)
     rules = [r.format(tags=tags) for r in t["rules"]] + list(persona.get("taboo", []))
@@ -149,16 +203,22 @@ def compile_system_prompt(persona: dict, memory: str | None) -> str:
         t["rules_head"],
         *[f"- {r}" for r in rules],
     ]
-    rel = relation_lines(persona["id"], persona["lang"])
+    rel = relation_lines(persona["id"], persona["lang"], relations, context)
     if rel:
         lines += ["", t["relations_head"], *rel]
     lines += ["", t["memory_head"], memory or t["memory_empty"]]
     return "\n".join(lines)
 
 
-def build_messages(persona: dict, user_msgs: list[dict], memory: str | None) -> list[dict]:
-    msgs = [{"role": "system", "content": compile_system_prompt(persona, memory)}]
+CONTEXT_TURNS = 4  # mode dynamic: karakter yang disebut di N pesan terakhir ikut mendapat baris pandangan
+
+
+def build_messages(persona: dict, user_msgs: list[dict], memory: str | None, relations: str = "dynamic") -> list[dict]:
+    context = "\n".join(m["content"] for m in user_msgs[-CONTEXT_TURNS:])
+    msgs = [{"role": "system", "content": compile_system_prompt(persona, memory, relations, context)}]
     for ex in persona.get("examples", []):
+        if not (ex.get("user", "").strip() and ex.get("assistant", "").strip()):
+            continue  # slot template yang belum diisi
         msgs.append({"role": "user", "content": ex["user"]})
         msgs.append({"role": "assistant", "content": ex["assistant"]})
     msgs.extend(user_msgs)
@@ -333,11 +393,11 @@ def load_persona(name: str, lang: str) -> dict:
     return json.loads((EVAL_DIR / "personas" / f"{name}.{lang}.json").read_text(encoding="utf-8"))
 
 
-def run_single(host, cand, defaults, personas, items, out_f):
+def run_single(host, cand, defaults, personas, items, out_f, relations="dynamic"):
     rows = []
     for persona in personas:
         for item in items:
-            msgs = build_messages(persona, item["messages"], item.get("memory"))
+            msgs = build_messages(persona, item["messages"], item.get("memory"), relations)
             reply = chat(host, cand["model"], msgs, cand.get("options", {}), defaults)
             sc = score_reply(reply, item["lang"], item.get("expect", {}), persona["id"])
             row = {"persona": persona["id"], "item": item["id"], "category": item["category"], **reply, **sc}
@@ -348,14 +408,14 @@ def run_single(host, cand, defaults, personas, items, out_f):
     return rows
 
 
-def run_multiturn(host, cand, defaults, personas, scripts, out_f):
+def run_multiturn(host, cand, defaults, personas, scripts, out_f, relations="dynamic"):
     rows = []
     for persona in personas:
         for script in scripts:
             history: list[dict] = []
             for i, user_text in enumerate(script["turns"], start=1):
                 history.append({"role": "user", "content": user_text})
-                reply = chat(host, cand["model"], build_messages(persona, history, None),
+                reply = chat(host, cand["model"], build_messages(persona, history, None, relations),
                              cand.get("options", {}), defaults)
                 history.append({"role": "assistant", "content": reply["content"]})
                 sc = score_reply(reply, script["lang"], {}, persona["id"])
@@ -385,6 +445,8 @@ def main():
     ap.add_argument("--multiturn", help="file skrip multi-giliran; menggantikan --set")
     ap.add_argument("--limit", type=int, help="batasi jumlah item (uji cepat)")
     ap.add_argument("--prompt-ver", default="v1")
+    ap.add_argument("--relations", choices=RELATION_MODES, default="dynamic",
+                    help="blok [Hubungan]: dynamic (default) | compact | full")
     ap.add_argument("--hardware", default="RX 6600 8GB / Ollama Vulkan")
     ap.add_argument("--notes", default="")
     args = ap.parse_args()
@@ -426,9 +488,9 @@ def main():
 
         with open(out_dir / "outputs.jsonl", "w", encoding="utf-8") as f:
             if args.multiturn:
-                rows = run_multiturn(args.host, cand, defaults, personas, items, f)
+                rows = run_multiturn(args.host, cand, defaults, personas, items, f, args.relations)
             else:
-                rows = run_single(args.host, cand, defaults, personas, items, f)
+                rows = run_single(args.host, cand, defaults, personas, items, f, args.relations)
 
         speeds = [r["eval_count"] / (r["eval_duration"] / 1e9) for r in rows
                   if r.get("eval_count") and r.get("eval_duration")]
@@ -436,7 +498,7 @@ def main():
         summary = {
             "date": f"{dt.date.today()}", "run_id": run_id, "candidate": cand["key"],
             "model": cand["model"], "persona_ver": ";".join(f"{p['id']}@{p.get('persona_schema_version', 1)}" for p in personas),
-            "prompt_ver": args.prompt_ver, "eval_set": set_path.name, "n": len(rows),
+            "prompt_ver": f"{args.prompt_ver}+rel-{args.relations}", "eval_set": set_path.name, "n": len(rows),
             "tag_ok": pct(rows, "tag_ok"), "emo_acc": pct(emo_rows, "emo_ok"),
             "len_ok": pct(rows, "len_ok"), "lang_leak": pct(rows, "lang_leak"),
             "think_leak": pct(rows, "think_leak"), "markup": pct(rows, "markup"),

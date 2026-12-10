@@ -39,6 +39,18 @@ python eval/run_eval.py --personas chocola,vanilla,maple --lang id
 python eval/run_eval.py --multiturn eval/sets/multiturn_ja.jsonl
 ```
 
+Blok `[Hubungan]` di system prompt (`--relations`, default `dynamic`):
+
+| Mode | Isi | Kapan dipakai |
+|---|---|---|
+| `dynamic` | satu baris panggilan ke semua karakter + pandangan (`view_of`) **hanya** untuk karakter yang disebut di 4 pesan terakhir (nama, alias, atau julukan seperti "Nuts", "Coco-chan") | default; pola yang sama dipakai aplikasi |
+| `compact` | satu baris panggilan saja | pembanding |
+| `full` | panggilan + pandangan semua karakter | pembanding (cara lama) |
+
+Pengukuran 2026-12-10 (qwen2.5:3b, RX 6600, 288 jawaban): `full` ±698 token prompt, `compact`/`dynamic` ±441 (−37%),
+TTFT p50 ±1,2 s → ±0,6 s; perbedaan kualitas di bawah tingkat noise (baru 3 soal relasi). Mode tercatat di kolom
+`prompt_ver` (`v1+rel-dynamic`).
+
 Hasil:
 - `eval/results.csv` — satu baris per (kandidat, set uji): `tag_ok`, `emo_acc`, `len_ok`, `lang_leak`, `think_leak`, `markup`, `repetition`, `truncated`, `memory_ok`, `relation_ok`, `formal_rate` (hanya `--lang id`), `drift`, `toks_per_s`, `ttft_ms_p50/p95`, `cold_start_ms`, `vram_mb`.
 - `eval/outputs/<run_id>/outputs.jsonl` — semua balasan mentah + skor per butir (baca 5 terburuk per kandidat).
@@ -54,4 +66,4 @@ Target gerbang: tag ≥ 95%, len ≥ 95%, lang_leak ≤ 2%, think_leak 0%, marku
 
 - `judge.py` — juri LLM 5 dimensi, 3 sampel/median, plus kalibrasi 50 label manual.
 - Set uji `en` dan persona `*.en.json`; perluas `chat_id.jsonl` ke 100 soal.
-- Persona 5 karakter lainnya.
+- Isi template persona 5 karakter lainnya (`azuki`, `cinnamon`, `coconut`, `shigure`, `fraise`; `.ja` + `.id`). Contoh few-shot yang masih kosong dilewati otomatis.

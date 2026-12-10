@@ -1,0 +1,2 @@
+date,run_id,candidate,model,persona_ver,prompt_ver,eval_set,n,tag_ok,emo_acc,len_ok,lang_leak,think_leak,markup,repetition,truncated,memory_ok,relation_ok,formal_rate,drift,toks_per_s,ttft_ms_p50,ttft_ms_p95,cold_start_ms,vram_mb,num_ctx,ollama_ver,hardware,notes
+2026-12-10,2026-12-10_2247_A_qwen25_3b_chat_id,A_qwen25_3b,qwen2.5:3b,chocola@1,v1+rel-dynamic,chat_id.jsonl,8,87.5,100.0,100.0,0.0,0.0,0.0,0.0,0.0,,100.0,0.0,,54.5,144.1,628.7,2,2055,4096,0.33.3,RX 6600 8GB / Ollama Vulkan,uji cepat rel-dynamic
