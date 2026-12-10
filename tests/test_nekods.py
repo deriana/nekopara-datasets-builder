@@ -83,6 +83,33 @@ class NekodsTest(unittest.TestCase):
         self.assertTrue(all(x["is_adult_scene"] for x in r if x["scene_idx"] == 1))
         self.assertFalse(any(x["is_adult_scene"] for x in r if x["scene_idx"] != 1))
 
+    def test_vol4_layout_text_in_entry1(self):
+        """Vol. 4 / After: entry[1] = blok bahasa, entry[2] = voice (builder lama build_vol4_dataset.py)."""
+        def line4(name, jp, en="", voices=None):
+            e = [name, [[name or "", jp], [name or "", en]]]
+            e.append([{"voice": v, "name": name} for v in voices] if voices else None)
+            return e
+        scenes = {"scenes": [{"label": "v4", "texts": [
+            line4("嘉祥", "「ただいま、フレーズ」", "I'm home, Fraise."),
+            line4("フレーズ", "「おかえりなさいませ、ご主人様」", "Welcome home, Master.", ["fra_0001"]),
+        ]}]}
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t)
+            (d / "v4.txt.scn").write_bytes(build_psb(scenes))
+            recs, meta = script_index.build_index([("vol4", d)], rules=script_index.AdultRules([], []),
+                                                  song_patterns=[])
+            self.assertEqual(meta["errors"], [])
+            self.assertEqual([r["char"] for r in recs], ["kashou", "fraise"])
+            self.assertEqual(recs[0]["text_jp"], "ただいま、フレーズ")
+            self.assertEqual(recs[1]["text_en"], "Welcome home, Master.")
+            self.assertEqual(recs[1]["voice_ids"], ["fra_0001"])
+            self.assertEqual(recs[0]["voice_ids"], [])
+            rep = script_index.inspect([("vol4", d)], d / "inspect")
+            self.assertEqual(rep["layout_per_vol"], {"vol4:teks_di_entry[1]": 2})
+        with tempfile.TemporaryDirectory() as t:
+            rep = script_index.inspect([("vol1", self.scn_dir)], Path(t))
+            self.assertEqual(set(rep["layout_per_vol"]), {"vol1:teks_di_entry[2]"})
+
     def test_inspect_detects_kashou_hypothesis(self):
         with tempfile.TemporaryDirectory() as d:
             rep = script_index.inspect([("vol1", self.scn_dir)], Path(d))

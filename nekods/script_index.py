@@ -86,9 +86,29 @@ class SpeakerMap:
 
 # --------------------------------------------------------------------------- parsing
 
+def _is_lang_block(v: Any) -> bool:
+    """[[nama, teks], ...] — blok bahasa; item pertama berisi teks string."""
+    return (isinstance(v, list) and bool(v) and isinstance(v[0], list) and len(v[0]) > 1
+            and isinstance(v[0][1], str))
+
+
+def _lang_idx(entry: list) -> int:
+    """Posisi blok bahasa di entry.
+
+    Vol. 0–2 / Extra: entry[2] = blok bahasa, entry[3:] = voice.
+    Vol. 4 / After (builder lama build_vol4_dataset.py): entry[1] = blok bahasa, entry[2:] = voice.
+    entry[2] diutamakan; entry[1] hanya dipakai bila entry[2] bukan blok bahasa.
+    """
+    if len(entry) > 2 and _is_lang_block(entry[2]):
+        return 2
+    if len(entry) > 1 and _is_lang_block(entry[1]):
+        return 1
+    return 2
+
+
 def _voices(entry: list) -> list[dict]:
     out = []
-    for item in entry[3:]:
+    for item in entry[_lang_idx(entry) + 1:]:
         items = item if isinstance(item, list) else [item]
         for sub in items:
             if isinstance(sub, dict):
@@ -99,7 +119,8 @@ def _voices(entry: list) -> list[dict]:
 
 
 def _lang_block(entry: list) -> list[tuple[str, str]]:
-    block = entry[2] if len(entry) > 2 and isinstance(entry[2], list) else []
+    i = _lang_idx(entry)
+    block = entry[i] if len(entry) > i and isinstance(entry[i], list) else []
     out = []
     for item in block:
         if isinstance(item, list):
@@ -304,6 +325,7 @@ def inspect(scn_dirs: list[tuple[str, Path]], out_dir: Path, scenes_per_vol: int
     raw_names: Counter = Counter()
     voice_names: Counter = Counter()
     entry_shapes: Counter = Counter()
+    layouts: Counter = Counter()
     scene_keys: Counter = Counter()
     unvoiced_by_speaker: Counter = Counter()
     dumped: dict[str, int] = {}
@@ -342,6 +364,7 @@ def inspect(scn_dirs: list[tuple[str, Path]], out_dir: Path, scenes_per_vol: int
                 if not isinstance(entry, list):
                     continue
                 entry_shapes[f"len={len(entry)} types={[type(x).__name__ for x in entry[:4]]}"] += 1
+                layouts[f"{vol}:teks_di_entry[{_lang_idx(entry)}]"] += 1
                 name = norm_name(entry[0]) if entry and isinstance(entry[0], str) else ""
                 raw_names[name or "(kosong)"] += 1
                 vs = _voices(entry)
@@ -357,6 +380,7 @@ def inspect(scn_dirs: list[tuple[str, Path]], out_dir: Path, scenes_per_vol: int
         "scene_keys": dict(scene_keys.most_common()),
         "catscene_commands": dict(cst_cmds.most_common(60)),
         "entry_shapes_top": dict(entry_shapes.most_common(10)),
+        "layout_per_vol": dict(sorted(layouts.items())),
         "speaker_raw_unik": dict(raw_names.most_common()),
         "speaker_belum_dipetakan": dict(sorted(unmapped.items(), key=lambda x: -x[1])),
         "voice_names": dict(voice_names.most_common()),
