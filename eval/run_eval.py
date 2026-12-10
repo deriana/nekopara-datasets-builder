@@ -114,6 +114,7 @@ def _filled(v) -> str:
 
 
 RELATION_MODES = ("dynamic", "compact", "full")
+ALL_PERSONAS = ["chocola", "vanilla", "azuki", "maple", "cinnamon", "coconut", "shigure", "fraise"]
 _MENTION_RE: dict[str, re.Pattern] = {}
 
 
@@ -397,6 +398,8 @@ def run_single(host, cand, defaults, personas, items, out_f, relations="dynamic"
     rows = []
     for persona in personas:
         for item in items:
+            if item.get("persona") and item["persona"] != persona["id"]:
+                continue  # butir khusus karakter (set heldout dari split test)
             msgs = build_messages(persona, item["messages"], item.get("memory"), relations)
             reply = chat(host, cand["model"], msgs, cand.get("options", {}), defaults)
             sc = score_reply(reply, item["lang"], item.get("expect", {}), persona["id"])
@@ -439,7 +442,7 @@ def main():
     ap.add_argument("--host", default="http://localhost:11434")
     ap.add_argument("--models", default=str(EVAL_DIR / "models.json"))
     ap.add_argument("--only", help="key kandidat dipisah koma (default semua)")
-    ap.add_argument("--personas", default="chocola,vanilla,maple")
+    ap.add_argument("--personas", default="chocola,vanilla,maple", help="dipisah koma, atau 'all' (8 karakter)")
     ap.add_argument("--lang", default="ja")
     ap.add_argument("--set", help="file set uji (default eval/sets/chat_<lang>.jsonl)")
     ap.add_argument("--multiturn", help="file skrip multi-giliran; menggantikan --set")
@@ -457,7 +460,8 @@ def main():
     if args.only:
         keep = set(args.only.split(","))
         cands = [c for c in cands if c["key"] in keep]
-    personas = [load_persona(p, args.lang) for p in args.personas.split(",")]
+    names = ALL_PERSONAS if args.personas == "all" else args.personas.split(",")
+    personas = [load_persona(p, args.lang) for p in names]
 
     set_path = Path(args.multiturn or args.set or EVAL_DIR / "sets" / f"chat_{args.lang}.jsonl")
     items = load_jsonl(set_path)[: args.limit] if args.limit else load_jsonl(set_path)
@@ -494,7 +498,7 @@ def main():
 
         speeds = [r["eval_count"] / (r["eval_duration"] / 1e9) for r in rows
                   if r.get("eval_count") and r.get("eval_duration")]
-        emo_rows = [r for r in rows if r.get("category") == "emotional"]
+        emo_rows = [r for r in rows if r.get("category") in ("emotional", "heldout")]
         summary = {
             "date": f"{dt.date.today()}", "run_id": run_id, "candidate": cand["key"],
             "model": cand["model"], "persona_ver": ";".join(f"{p['id']}@{p.get('persona_schema_version', 1)}" for p in personas),

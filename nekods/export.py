@@ -82,20 +82,41 @@ def to_example(conv: dict, persona: dict) -> dict:
             "est_tokens": n_tok, "messages": out}
 
 
+def heldout_item(conv: dict) -> dict:
+    """Butir eval dari split test: riwayat (jawaban lama diberi tag seperti saat training) → giliran terakhir
+    dijawab model; kunci = emosi giliran terakhir. Berisi teks naskah → hanya lokal (dataset/, tidak di-commit)."""
+    emos = conv["emotions"]
+    hist, k = [], 0
+    for m in conv["messages"][:-1]:
+        if m["role"] == "assistant":
+            hist.append({"role": "assistant", "content": f"[{emos[k]}] {m['content']}"})
+            k += 1
+        else:
+            hist.append({"role": "user", "content": m["content"]})
+    return {"id": conv["conv_id"], "lang": conv["lang"], "category": "heldout", "persona": conv["character"],
+            "messages": hist, "memory": None,
+            "expect": {"emotion_any_of": [emos[-1]], "max_sentences": 3},
+            "reference": conv["messages"][-1]["content"]}
+
+
 def export(convs: list[dict], out_dir: Path, personas: dict | None = None,
            max_tokens: int = MAX_SEQ_LENGTH, allow_draft: bool = True) -> dict:
     personas = load_personas() if personas is None else personas
     rows = defaultdict(list)
     skipped = Counter()
     persona_use = defaultdict(Counter)
+    heldout = defaultdict(list)
     for c in convs:
         split = c.get("split")
+        emos = c.get("emotions")
+        n_asst = sum(m["role"] == "assistant" for m in c["messages"])
+        has_emos = bool(emos) and len(emos) == n_asst and all(e in EMOTIONS for e in emos)
+        if split == "test" and has_emos:
+            heldout[c["lang"]].append(heldout_item(c))
         if split not in EXPORT_SPLITS:
             skipped[f"split_{split}"] += 1
             continue
-        emos = c.get("emotions")
-        n_asst = sum(m["role"] == "assistant" for m in c["messages"])
-        if not emos or len(emos) != n_asst or any(e not in EMOTIONS for e in emos):
+        if not has_emos:
             skipped["no_emotions"] += 1
             continue
         p = personas.get((c["character"], c["lang"]))
@@ -117,11 +138,15 @@ def export(convs: list[dict], out_dir: Path, personas: dict | None = None,
         data = "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows[split])
         path.write_text(data, encoding="utf-8")
         files[split] = {"rows": len(rows[split]), "sha256": hashlib.sha256(data.encode("utf-8")).hexdigest()}
+    for lang, items in heldout.items():
+        (out_dir / f"heldout_{lang}.jsonl").write_text(
+            "".join(json.dumps(i, ensure_ascii=False) + "\n" for i in items), encoding="utf-8")
     every = rows["train"] + rows["validation"]
     emo = Counter(m["content"][1:m["content"].index("]")] for r in every for m in r["messages"]
                   if m["role"] == "assistant")
     manifest = {
         "files": files,
+        "heldout": {lang: len(items) for lang, items in heldout.items()},
         "max_tokens": max_tokens,
         "skipped": dict(skipped),
         "per_char_lang": dict(Counter(f"{r['character']}.{r['lang']}" for r in every)),

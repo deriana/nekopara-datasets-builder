@@ -38,6 +38,15 @@ class ExportTest(unittest.TestCase):
         self.assertEqual([x["content"] for x in msgs if x["role"] == "assistant"],
                          ["[HAPPY] Selamat datang, {user}!", "[SHY] Hehe..."])
         self.assertEqual(m["emotions"], {"HAPPY": 2, "SHY": 2})
+        # split test -> butir heldout: riwayat bertag, kunci = emosi giliran terakhir
+        self.assertEqual(m["heldout"], {"id": 1})
+        with tempfile.TemporaryDirectory() as d:
+            export.export(convs, Path(d), personas)
+            item = json.loads((Path(d) / "heldout_id.jsonl").read_text(encoding="utf-8"))
+        self.assertEqual((item["persona"], item["category"]), ("chocola", "heldout"))
+        self.assertEqual(item["messages"][-1], {"role": "user", "content": "Makasih."})
+        self.assertEqual(item["messages"][1]["content"], "[HAPPY] Selamat datang, {user}!")
+        self.assertEqual((item["expect"]["emotion_any_of"], item["reference"]), (["SHY"], "Hehe..."))
 
     def test_draft_and_length(self):
         draft = dict(PERSONA, _draft="cek dulu")
