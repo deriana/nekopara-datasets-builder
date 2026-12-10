@@ -12,6 +12,19 @@
 - Tidak tahu / jarang berinteraksi → tulis `-` (berarti: pakai nama saja, jangan dibuat-buat).
 - Kalau satu karakter punya panggilan berbeda tergantung situasi (mis. saat marah), tulis keduanya: `アズキ / 姉さん(marah)`.
 
+## TODO riset (sebelum mengisi)
+
+Tujuan: setiap panggilan punya **bukti dari naskah**, bukan tebakan atau ringkasan AI/wiki yang belum dicek.
+
+- [ ] **Pindai naskah `.scn` di PC** (lebih cepat dari main ulang): per penutur, hitung panggilan ke tiap karakter + akhirannya (`ショコラ` / `ショコラちゃん` / `ショコラさん` / `様`), kata ganti diri, dan panggilan ke Kashou; simpan 2–3 contoh baris + lokasi adegan + `text_en`-nya. Skrip: `scripts/tools/scan_address_terms.py` (*belum dibuat — minta Claude*). Output ke folder yang di-`.gitignore`.
+- [ ] Cek per volume (vol0, vol1, vol2, vol3, vol4, After, Extra): panggilan bisa **berubah antar volume** (mis. setelah hubungan berkembang). Catat volume di kolom sumber.
+- [ ] Cek **pengecualian situasional**: saat marah, manja, bercanda, formal di depan tamu toko. Tulis dengan format `アズキ / 姉さん(marah)`.
+- [ ] Catat versi **EN resmi** tiap panggilan (`兄様` → "Big Brother"/"Nii-sama"? `-chan` dipertahankan?) — dibutuhkan penerjemah EN→ID.
+- [ ] Verifikasi klaim relasi yang pernah ditulis AI/wiki (mis. "-chan saat memanjakan", "partner kepercayaan", "rival sejak After") — terima hanya kalau ada adegan pendukung.
+- [ ] Verifikasi tebakan awal di lembar ini (*(cek)*), termasuk Chocola = kakak kembar, Vanilla = adik.
+- [ ] Panggilan dengan bukti lemah (muncul 1–2×) → tandai `(jarang)`; jangan dijadikan default.
+- [ ] Setelah riset: isi tabel di bawah → kirim ke Claude → `config/relations.json` + kartu persona diperbarui.
+
 ## Checklist
 
 
