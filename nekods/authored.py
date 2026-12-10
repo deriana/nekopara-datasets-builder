@@ -15,7 +15,7 @@ import re
 from collections import Counter
 from pathlib import Path
 
-from .common import CONFIG, EMOTIONS, SUGGESTIVE_RE
+from .common import CONFIG, EMOTIONS, SUGGESTIVE_RE, jaccard
 from .review import KEEP_BUTTONS
 
 AUTHORED_DIR = CONFIG / "authored"
@@ -23,6 +23,7 @@ STATUSES = ("draft", "ok", "rejected")
 JA_RE = re.compile(r"[぀-ヿ一-鿿]")
 FEMININE_END = re.compile(r"(わよ|のよ|かしら|だわ)[。！？!?…〜ー♪]*$")
 JA_MIN, JA_MAX = 8, 120
+LEAK_JACCARD = 0.3  # = validate.validate(leak_jaccard)
 
 
 def load(directory: Path = AUTHORED_DIR) -> list[dict]:
@@ -70,6 +71,10 @@ def problems(row: dict) -> list[str]:
             out.append(f"t{i}:reply_length")
         if FEMININE_END.search((t.get("user") or {}).get("ja", "")):
             out.append(f"t{i}:user_feminine")
+        for lang in ("ja", "en"):  # sama dengan validate: jawaban tidak boleh menggemakan ucapan user
+            u, a = (t.get("user") or {}).get(lang, ""), (t.get("reply") or {}).get(lang, "")
+            if u and a and jaccard(u, a) >= LEAK_JACCARD:
+                out.append(f"t{i}:answer_leak_{lang}")
     return out
 
 

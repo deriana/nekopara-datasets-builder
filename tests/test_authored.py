@@ -29,6 +29,9 @@ class AuthoredTest(unittest.TestCase):
         bad["turns"][0]["reply"]["en"] = "キス"
         self.assertEqual(set(authored.problems(bad)),
                          {"t0:emo", "t0:reply_lang", "t0:reply_suggestive", "t1:reply_length", "t1:user_feminine"})
+        echo = row()
+        echo["turns"][0]["reply"]["en"] = "I'm home, Vanilla? Welcome."
+        self.assertIn("t0:answer_leak_en", authored.problems(echo))
 
     def test_convs_validate_and_merge(self):
         convs = authored.to_convs([row(status="ok")])
