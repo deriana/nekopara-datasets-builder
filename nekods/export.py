@@ -138,6 +138,11 @@ def export(convs: list[dict], out_dir: Path, personas: dict | None = None,
         data = "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows[split])
         path.write_text(data, encoding="utf-8")
         files[split] = {"rows": len(rows[split]), "sha256": hashlib.sha256(data.encode("utf-8")).hexdigest()}
+    # prompt dasar per karakter.bahasa untuk inferensi/demo (blok relasi tanpa konteks = baris panggilan saja)
+    ev = run_eval()
+    prompts = {f"{ch}.{lg}": ev.compile_system_prompt(p, None, "dynamic", "")
+               for (ch, lg), p in sorted(personas.items()) if persona_status(p) in ("ok", "draft")}
+    (out_dir / "system_prompts.json").write_text(json.dumps(prompts, ensure_ascii=False, indent=1), encoding="utf-8")
     for lang, items in heldout.items():
         (out_dir / f"heldout_{lang}.jsonl").write_text(
             "".join(json.dumps(i, ensure_ascii=False) + "\n" for i in items), encoding="utf-8")

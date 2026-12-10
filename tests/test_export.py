@@ -29,6 +29,8 @@ class ExportTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             m = export.export(convs, Path(d), personas)
             train = [json.loads(l) for l in (Path(d) / "train.jsonl").read_text(encoding="utf-8").splitlines()]
+            prompts = json.loads((Path(d) / "system_prompts.json").read_text(encoding="utf-8"))
+        self.assertEqual(list(prompts), ["chocola.id"])  # persona todo (vanilla) tidak ikut
         self.assertEqual((m["files"]["train"]["rows"], m["files"]["validation"]["rows"]), (1, 1))
         self.assertEqual(m["skipped"], {"split_test": 1, "persona_todo": 1, "persona_missing": 1, "no_emotions": 1})
         msgs = train[0]["messages"]
