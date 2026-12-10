@@ -3,3 +3,56 @@
 # Contoh pola:        vol1/*_h*        (semua file vol1 yang namanya mengandung _h)
 #                     vol3/12_03#*     (semua adegan di satu file)
 # Isi dari hasil `python -m nekods inspect` + pengetahuan Anda. Ragu -> masukkan.
+# Pola juga dicocokkan ke label adegan (scene_label), mis. *label_adultsonly.
+
+# --- dari inspect 2026-12-10 (dicocokkan dengan is_adult dataset speech lama) ---
+# Vol. 4 / After: adegan R18 = file berakhiran "h" (100% baris adult di data lama).
+# File berakhiran "c" (mis. 04_03_04c) adalah versi sensor -> tidak ditandai.
+vol4/*h.txt#*
+after/*h.txt#*
+# Vol. 1: hanya blok penanda adults-only (versi all-ages).
+*label_adultsonly
+# Vol. 3: R18 bercampur di file rute (porsi baris adult lama 28–56%); seluruh file ditandai (aman).
+# vol3/05 (14%): direview 2026-12-10 -> bukan dewasa; diubah jadi dewasa setelah review percakapan (lihat bawah).
+vol3/a05#*
+vol3/c02#*
+vol3/g04#*
+vol3/v01#*
+
+# dari review adult decisions_adult_2690508d.json
+after/after03_04.txt#0
+after/after03_05.txt#0
+vol1/2729ce0d8e5ad9958c3acc23952873e2#0
+vol1/453a3a77f8fa21afb5286ecce9bb78c1#0
+vol1/defab3458123a28d256f3bbd9a758943#0
+vol1/efca55bf006bedf73fcc9ab73677504c#0
+vol2/1516a00cef8b0ed284bc5eb3aea90fc3#1
+vol2/6226fcbcaa384e36efed5d50cb1129b6#0
+vol2/b5d113df41716a3d4118585c747a5600#0
+vol2/d7b2f11b612f2c543b07a75f2d1d8eaf#0
+vol2/d7b2f11b612f2c543b07a75f2d1d8eaf#1
+vol2/ec8e4337312c4da6cfdb00cfe345ebb9#0
+vol3/01#0
+vol3/02#0
+vol3/03#0
+vol3/07_02#0
+vol3/12_02#0
+vol3/13_02#0
+vol3/F03_02#0
+vol3/u03#0
+vol4/04_03_04c.txt#0
+vol4/04_05_06c.txt#0
+
+# --- 2026-12-10: adegan R18 eksplisit tanpa penanda di dataset suara lama (suaranya tidak ada di sana) ---
+# Ditemukan lewat kata eksplisit (EN/JP) saat menyiapkan review sampel percakapan (langkah 7).
+vol2/6ff3fd94638499cd66bf4cf291a50893#0
+vol2/65b8faca8d8843a553d23c07bbeae8d0#0
+vol2/f5ebaa157eca246dc056dc170bea1666#0
+vol1/545f3c348412967983cc30fa8eb525d2#0
+# --- 2026-12-10: review sampel percakapan (langkah 7) — adegan dengan banyak item sugestif ---
+# vol1/944c…#0, vol2/1516…#0, vol3/05 sebelumnya dinyatakan "bukan" di review adult; diubah atas persetujuan pemilik.
+vol1/944c560d31cf586d52e6016d96d945dc#0
+vol2/1516a00cef8b0ed284bc5eb3aea90fc3#0
+vol3/05#0
+vol4/04_02_04c.txt#0
+vol2/54d9591da9ed0129f288cf66c0ea5154#0

@@ -14,7 +14,7 @@ SPLITS = {"train", "validation", "test"}
 
 def validate(convs: list[dict], index_ids: dict[str, int] | None = None, min_len: int = 8,
              max_len: int = 120, leak_jaccard: float = 0.3, balance_max: float = 1.5,
-             multiturn_min: float = 0.30, name_policy: str = "replace") -> dict:
+             multiturn_min: float = 0.30, name_policy: str = "user") -> dict:
     """index_ids: utterance_id -> urutan global (dari script_index) untuk cek jejak & urutan."""
     errors: dict[str, list[str]] = defaultdict(list)
     warnings: dict[str, list[str]] = defaultdict(list)
@@ -32,6 +32,13 @@ def validate(convs: list[dict], index_ids: dict[str, int] | None = None, min_len
             errors["schema_source"].append(cid)
         if c.get("emotion") is not None and c["emotion"] not in EMOTIONS:
             errors["schema_emotion"].append(cid)
+        # emotions: satu label per giliran assistant (tag emosi di depan tiap jawaban saat training)
+        if c.get("emotions") is not None:
+            emos = c["emotions"]
+            n_asst = sum(1 for m in msgs if m.get("role") == "assistant")
+            if (not isinstance(emos, list) or len(emos) != n_asst or any(e not in EMOTIONS for e in emos)
+                    or (c.get("emotion") is not None and emos and emos[-1] != c["emotion"])):
+                errors["schema_emotions"].append(cid)
         if c.get("split") is not None and c["split"] not in SPLITS:
             errors["schema_split"].append(cid)
         if not msgs or msgs[0]["role"] != "user" or msgs[-1]["role"] != "assistant":
@@ -41,7 +48,10 @@ def validate(convs: list[dict], index_ids: dict[str, int] | None = None, min_len
         # konten
         users = [m["content"] for m in msgs if m["role"] == "user"]
         assts = [m["content"] for m in msgs if m["role"] == "assistant"]
-        if any(not (min_len <= len(a) <= max_len) for a in assts):
+        # Batas panjang (guide §6) diukur pada teks Jepang; EN/ID adalah terjemahan baris yang sama dan secara
+        # alami 2–3x lebih panjang dalam karakter -> hanya batas atas longgar.
+        lo, hi = (min_len, max_len) if c.get("lang") == "ja" else (1, max_len * 4)
+        if any(not (lo <= len(a) <= hi) for a in assts):
             errors["assistant_length"].append(cid)
         if c.get("lang") == "ja":
             if any(norm_for_dedup(t) and not JA_SCRIPT.search(t) for t in users + assts):
@@ -49,7 +59,7 @@ def validate(convs: list[dict], index_ids: dict[str, int] | None = None, min_len
             if c.get("source") == "script" and any(FEMININE_END.search(u) for u in users):
                 errors["user_feminine_ending"].append(cid)
             if name_policy != "keep" and any("嘉祥" in a for a in assts):
-                (errors if name_policy == "drop" else warnings)["assistant_mentions_kashou"].append(cid)
+                (errors if name_policy in ("drop", "user") else warnings)["assistant_mentions_kashou"].append(cid)
         if c.get("source") != "script" and any(jaccard(u, a) >= leak_jaccard for u, a in zip(users, assts)):
             errors["answer_leak"].append(cid)
         if c.get("is_adult_scene"):

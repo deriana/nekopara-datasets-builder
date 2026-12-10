@@ -1,3 +1,23 @@
 # Jaring kedua: satu kata kunci per baris (JA/EN). Adegan yang memuat kata ini tetapi
 # TIDAK ada di adult_scenes.txt akan dilaporkan untuk direview (tidak otomatis lolos).
 # Isi sendiri; daftar ini sengaja dikosongkan.
+# Diisi 2026-12-10. Dicocokkan sebagai SUBSTRING (bukan kata utuh) ke text_jp dan text_en, jadi hanya istilah yang
+# jelas eksplisit dan cukup panjang; kata pendek/ambigu (sex, cum, naked, エッチ, おっぱい, イク) sengaja TIDAK dipakai
+# karena sering muncul di komedi all-ages. 'pussy' juga tidak dipakai (salah tangkap: 'pussyfooting', 'pussycat').
+おちんちん
+ペニス
+おまんこ
+クリトリス
+射精
+精液
+勃起
+セックス
+penis
+vagina
+clitoris
+orgasm
+ejaculat
+erection
+masturbat
+intercourse
+creampie

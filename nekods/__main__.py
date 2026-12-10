@@ -111,21 +111,67 @@ def _llm(a) -> LLM:
     return LLM(url=a.url, model=a.model, api=a.api, temperature=a.temperature)
 
 
+def _adult_items(recs: list[dict], meta: dict, old_adult: Path | None, skip_flagged: bool = False,
+                 text: str = "jp") -> list[dict]:
+    """Verifikasi adegan dewasa: (1) yang sudah ditandai config -> konfirmasi, (2) kena kata kunci,
+    (3) kandidat dari is_adult dataset speech lama (bila --old-adult diberikan)."""
+    from collections import Counter
+    lines, kashou, flagged = Counter(), Counter(), []
+    for r in recs:
+        lines[r["scene_id"]] += 1
+        kashou[r["scene_id"]] += r["char"] == "kashou"
+        if r.get("is_adult_scene") and r["scene_id"] not in flagged:
+            flagged.append(r["scene_id"])
+    marked, per = review.old_adult_lines(old_adult, recs) if old_adult else (set(), {})
+
+    def old(sid: str) -> tuple[str, int]:
+        m, k = per.get(sid, (0, 0))
+        pct = round(100 * m / k) if k else 0
+        return (f" Baris adult di dataset lama: {m} dari {k} baris bersuara ({pct}%)." if old_adult else ""), pct
+
+    info: dict[str, dict] = {}
+    for sid in ([] if skip_flagged else flagged):
+        txt, pct = old(sid)
+        info[sid] = {"flags": ["ditandai_config"] + ([f"adult_lama_{pct}%"] if per.get(sid, (0,))[0] else []),
+                     "default": "ya",
+                     "note": f"Sudah ditandai config/adult_scenes.txt. {lines[sid]} baris, Kashou {kashou[sid]}.{txt} "
+                             "Benar (A) = tetap dewasa; pilih 'tidak' + Simpan (E) = bukan dewasa."}
+    for sid in meta["adult"]["keyword_hits_not_flagged"]:
+        txt, _ = old(sid)
+        info.setdefault(sid, {"flags": ["kata_kunci"], "default": "ya",
+                              "note": f"Kena kata kunci config/adult_keywords.txt. {lines[sid]} baris.{txt}"})
+    cands = sorted((sid for sid, (m, _) in per.items() if m and sid not in info and sid not in flagged),
+                   key=lambda s: -old(s)[1])
+    for sid in cands:
+        txt, pct = old(sid)
+        info[sid] = {"flags": [f"adult_lama_{pct}%"], "default": "ya" if pct >= 50 else "tidak",
+                     "note": f"Belum ditandai. {lines[sid]} baris, Kashou {kashou[sid]}.{txt} "
+                             "Flag lama per baris tidak andal (F-003): baca baris ⚑ lalu putuskan."}
+    return review.adult_queue(recs, list(info), info=info, highlight=marked, text=text)
+
+
 def cmd_review(a):
     kinds = REVIEW_KINDS if a.kind == "all" else [a.kind]
     for kind in kinds:
         if kind == "conversation":
-            items = review.conversation_queue(list(read_jsonl(a.out / "conversations.jsonl")), sample=a.sample)
+            convs = list(read_jsonl(a.out / "conversations.jsonl"))
+            if a.per_char:
+                idx = a.out / "script_index.jsonl"
+                recs = list(read_jsonl(idx)) if idx.exists() else None
+                items = review.conversation_sample_queue(convs, recs, per_char=a.per_char, text=a.text)
+            else:
+                items = review.conversation_queue(convs, sample=a.sample)
         elif kind in ("adult", "song"):
             recs = list(read_jsonl(a.out / "script_index.jsonl"))
             if kind == "adult":
                 meta = json.loads((a.out / "index_meta.json").read_text(encoding="utf-8"))
-                items = review.adult_queue(recs, meta["adult"]["keyword_hits_not_flagged"])
+                items = _adult_items(recs, meta, a.old_adult, skip_flagged=a.skip_flagged, text=a.text)
             else:
                 items = review.song_queue(recs)
         elif kind == "address":
             scan = json.loads((a.out / "address_terms.json").read_text(encoding="utf-8"))
-            items = review.address_queue(scan, load_config("relations.json"), min_count=a.min_count)
+            items = review.address_queue(scan, load_config("relations.json"), min_count=a.min_count,
+                                         text=a.text, buttons=True)
         elif kind == "emotion":
             items = emotion.queue(list(read_jsonl(a.out / "conversations.jsonl")), sample=a.sample or 0.07)
         else:
@@ -152,6 +198,19 @@ def cmd_label_emotions(a):
     items = emotion.queue(convs)
     review.write_review(items, _review_path(a, "emotion"), "emotion", f"Review emosi — {len(items)} item")
     print(json.dumps(stats, ensure_ascii=False), f"\nreview: {_review_path(a, 'emotion')} ({len(items)} item)")
+
+
+def cmd_prune(a):
+    path = a.out / "conversations.jsonl"
+    convs = list(read_jsonl(path))
+    keep, st = emotion.prune(convs, set(a.issues.split(",")) if a.issues else None)
+    print(json.dumps(st, ensure_ascii=False))
+    if a.dry_run:
+        print("(dry-run: tidak ada yang ditulis)")
+        return
+    write_jsonl(a.out / "conversations_pruned_out.jsonl", [c for c in convs if c not in keep])
+    write_jsonl(path, keep)
+    print(f"-> {path} ({len(keep)} percakapan); yang dibuang: conversations_pruned_out.jsonl")
 
 
 def cmd_translate(a):
@@ -227,8 +286,18 @@ def cmd_apply(a):
         write_jsonl(path, convs)
         print(cnt, f"usable={sum(c['usable'] for c in convs)}")
     elif kind == "adult":
-        res = review.apply_adult(dec)
+        qpath = _review_path(a, "adult").with_suffix(".jsonl")
+        res = review.apply_adult(dec, review.load_queue(qpath) if qpath.exists() else None)
+        from fnmatch import fnmatch
+        patterns = script_index.AdultRules().patterns
+        covered = lambda sid: any(fnmatch(sid, p) for p in patterns)  # noqa: E731
+        res["sudah_tercakup_config"] = [s for s in res["add_to_adult_scenes"] if covered(s)]
+        res["add_to_adult_scenes"] = [s for s in res["add_to_adult_scenes"] if not covered(s)]
+        res["hapus_manual_dari_config"] = [s for s in res["cleared"] if covered(s)]
         print(json.dumps(res, ensure_ascii=False, indent=1))
+        if res["hapus_manual_dari_config"]:
+            print("PERHATIAN: adegan di 'hapus_manual_dari_config' dinyatakan bukan dewasa tetapi masih cocok dengan "
+                  "pola di config/adult_scenes.txt — ubah/hapus pola itu secara manual.")
         if a.write_config:
             print("ditambahkan:", _append_lines(CONFIG / "adult_scenes.txt", res["add_to_adult_scenes"], stamp),
                   "-> jalankan ulang `index` dan `build`")
@@ -299,13 +368,13 @@ def main(argv=None):
     p.add_argument("--max-len", type=int, default=120)
     p.add_argument("--max-exchanges", type=int, default=6)
     p.add_argument("--narration-gap", type=int, default=0, help="jumlah narasi yang boleh disela tanpa memutus jendela")
-    p.add_argument("--name-policy", choices=["replace", "drop", "keep"], default="replace")
+    p.add_argument("--name-policy", choices=["user", "replace", "drop", "keep"], default="user", help="nama protagonis di ucapan karakter: user = jadi {user} (default), replace = panggilan dari relations.json, drop = buang, keep = biarkan")
     p.add_argument("--no-en", action="store_true", help="jangan bangun versi EN dari text_en")
     p.add_argument("--seed", type=int, default=42)
     p.set_defaults(fn=cmd_build)
 
     p = sub.add_parser("validate", help="validasi gagal-keras + build_report.md")
-    p.add_argument("--name-policy", choices=["replace", "drop", "keep"], default="replace")
+    p.add_argument("--name-policy", choices=["user", "replace", "drop", "keep"], default="user", help="nama protagonis di ucapan karakter: user = jadi {user} (default), replace = panggilan dari relations.json, drop = buang, keep = biarkan")
     p.set_defaults(fn=cmd_validate)
 
     p = sub.add_parser("sample", help="sampel acak per karakter untuk dibaca manual")
@@ -318,11 +387,22 @@ def main(argv=None):
     p.add_argument("--kind", choices=REVIEW_KINDS + ["all"], default="all")
     p.add_argument("--sample", type=float, default=0.0, help="porsi sampel acak dari item yang tidak ditandai")
     p.add_argument("--min-count", type=int, default=1, help="address: varian dengan kemunculan minimal ini")
+    p.add_argument("--old-adult", type=Path, help="adult: dataset_data.js lama -> kandidat adegan dari is_adult per baris")
+    p.add_argument("--skip-flagged", action="store_true", help="adult: jangan antrekan adegan yang sudah ditandai config")
+    p.add_argument("--per-char", type=int, default=0,
+                   help="conversation: sampel N percakapan per karakter (langkah 7) dengan konteks naskah + tombol")
+    p.add_argument("--text", choices=["jp", "en"], default="jp",
+                   help="adult/address: bahasa teks contoh (en jatuh ke JP bila tidak ada EN)")
     p.set_defaults(fn=cmd_review)
 
     p = sub.add_parser("label-emotions", help="label emosi via LLM + review/emotion.html")
     _add_llm_args(p)
     p.set_defaults(fn=cmd_label_emotions)
+
+    p = sub.add_parser("prune", help="buang percakapan yang dinilai LLM tidak bisa berdiri sendiri (setelah label-emotions)")
+    p.add_argument("--issues", help="hanya alasan tertentu, mis. plot,situation,cut (default semua)")
+    p.add_argument("--dry-run", action="store_true")
+    p.set_defaults(fn=cmd_prune)
 
     p = sub.add_parser("translate-id", help="terjemahan EN->ID sehari-hari + cek + review/translation.html")
     _add_llm_args(p)

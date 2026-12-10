@@ -21,7 +21,7 @@ from . import catscene
 
 import re
 
-from .common import (CONFIG, clean_text, key, load_config, norm_name, outer_bracket,
+from .common import (CONFIG, clean_text, key, load_config, norm_for_dedup, norm_name, outer_bracket,
                      read_lines_config)
 
 JA_SCRIPT = re.compile(r"[\u3040-\u30ff\u4e00-\u9fff]")
@@ -157,9 +157,61 @@ def iter_scn_files(scn_dirs: list[tuple[str, Path]]) -> Iterator[tuple[str, Path
                 pass
 
 
-def records_from_cst(data: bytes, vol: str, name: str, speakers: "SpeakerMap") -> Iterator[dict]:
-    """Satu file CatScene = satu adegan (scene_idx 0, label = nama file)."""
+class CstlEn:
+    """Terjemahan EN Vol. 3 dari file CSTL (tabel cn/en/jp di samping CatScene, nama file ber-stem sama).
+
+    Dicocokkan lewat teks JP ternormalisasi: dulu dicari maju di CSTL ber-stem sama (urutan naskah,
+    menangani kalimat kembar seperti 「はい」), lalu jatuh ke peta global volume itu.
+    """
+
+    WINDOW = 60
+
+    def __init__(self):
+        self.by_stem: dict[str, list[tuple[str, str, str]]] = {}
+        self.glob: dict[str, tuple[str, str]] = {}
+        self.files = 0
+        self.entries = 0
+
+    @staticmethod
+    def key(jp: str) -> str:
+        return norm_for_dedup(clean_text(catscene.clean(jp or "")))
+
+    def add(self, stem: str, data: bytes) -> None:
+        langs, entries = catscene.cstl_entries(data)
+        if "en" not in langs or "jp" not in langs:
+            return
+        rows = []
+        for e in entries:
+            k = self.key(e["jp"]["text"])
+            if not k:
+                continue
+            rows.append((k, e["en"]["name"], e["en"]["text"]))
+            self.glob.setdefault(k, (e["en"]["name"], e["en"]["text"]))
+        self.by_stem.setdefault(stem, []).extend(rows)
+        self.files += 1
+        self.entries += len(rows)
+
+    def matcher(self, stem: str):
+        rows, pos = self.by_stem.get(stem, []), 0
+
+        def find(jp: str) -> tuple[str, str] | None:
+            nonlocal pos
+            k = self.key(jp)
+            if not k:
+                return None
+            for j in range(pos, min(len(rows), pos + self.WINDOW)):
+                if rows[j][0] == k:
+                    pos = j + 1
+                    return rows[j][1], rows[j][2]
+            return self.glob.get(k)
+        return find
+
+
+def records_from_cst(data: bytes, vol: str, name: str, speakers: "SpeakerMap",
+                     cstl: CstlEn | None = None) -> Iterator[dict]:
+    """Satu file CatScene = satu adegan (scene_idx 0, label = nama file). EN dari CSTL bila ada."""
     stem = Path(name).stem
+    find = cstl.matcher(stem) if cstl else (lambda _jp: None)
     for li, ln in enumerate(catscene.lines(catscene.strings(data))):
         jp_raw = ln["text_raw"]
         text = catscene.clean(jp_raw)
@@ -168,15 +220,19 @@ def records_from_cst(data: bytes, vol: str, name: str, speakers: "SpeakerMap") -
         char = speakers.resolve(speaker_raw, voices)
         bracket = outer_bracket(text)
         kind = "narration" if char == "narration" else "thought" if bracket in ("（）", "()") else "speech"
+        hit = find(jp_raw)
+        en_raw = hit[1] if hit else ""
+        en = clean_text(catscene.clean(en_raw))
         yield {
             "utterance_id": f"{vol}/{stem}/0/{li}", "vol": vol, "scn": name, "scene_idx": 0,
             "scene_id": f"{vol}/{stem}#0", "scene_label": stem, "line_idx": li,
-            "speaker_raw": speaker_raw, "speaker_en": "", "char": char, "kind": kind, "bracket": bracket,
-            "text_jp_raw": jp_raw, "text_en_raw": "", "text_jp": clean_text(text), "text_en": "",
+            "speaker_raw": speaker_raw, "speaker_en": norm_name(hit[0]) if hit else "", "char": char,
+            "kind": kind, "bracket": bracket,
+            "text_jp_raw": jp_raw, "text_en_raw": en_raw, "text_jp": clean_text(text), "text_en": en,
             "voice_ids": ln["voices"], "voice_names": [], "is_multi_voice": len(ln["voices"]) > 1,
-            "song_hint": song_hint(jp_raw, "", ln["voices"]) or any(
+            "song_hint": song_hint(jp_raw, en, ln["voices"]) or any(
                 c and SONG_VOICE.search(c) for c in ln["commands"]),
-            "en_suspect": False,
+            "en_suspect": en_suspect(en),
             "no_ja_text": bool(text) and not JA_SCRIPT.search(text),
             "commands_before": ln["commands"],
         }
@@ -284,17 +340,41 @@ def apply_song_lines(records: list[dict], patterns: list[str] | None = None) -> 
     return n
 
 
+def load_cstl(scn_dirs: list[tuple[str, Path]], sources: list | None = None,
+              errors: list | None = None) -> dict[str, CstlEn]:
+    """Kumpulkan tabel terjemahan CSTL (Vol. 3) per volume dari folder naskah."""
+    out: dict[str, CstlEn] = {}
+    for vol, d in scn_dirs:
+        for p in sorted(Path(d).rglob("*")):
+            if not p.is_file():
+                continue
+            try:
+                with open(p, "rb") as f:
+                    if not catscene.is_cstl(f.read(4)):
+                        continue
+                data = p.read_bytes()
+                out.setdefault(vol, CstlEn()).add(p.stem, data)
+                if sources is not None:
+                    sources.append({"vol": vol, "file": p.name, "sha256": hashlib.sha256(data).hexdigest(),
+                                    "kind": "cstl"})
+            except Exception as e:  # noqa: BLE001
+                if errors is not None:
+                    errors.append({"file": str(p), "error": f"CSTL: {e}"})
+    return out
+
+
 def build_index(scn_dirs: list[tuple[str, Path]], speakers: SpeakerMap | None = None,
                 rules: AdultRules | None = None, song_patterns: list[str] | None = None) -> tuple[list[dict], dict]:
     speakers = speakers or SpeakerMap()
     rules = rules or AdultRules()
     records, sources, errors = [], [], []
+    cstl = load_cstl(scn_dirs, sources, errors)
     for vol, path in iter_scn_files(scn_dirs):
         data = path.read_bytes()
         sources.append({"vol": vol, "file": path.name, "sha256": hashlib.sha256(data).hexdigest()})
         try:
             if catscene.is_catscene(data):
-                records.extend(records_from_cst(data, vol, path.name, speakers))
+                records.extend(records_from_cst(data, vol, path.name, speakers, cstl.get(vol)))
                 continue
             root = psb_parser.parse_psb_bytes(data)
         except Exception as e:  # noqa: BLE001 — catat dan lanjut
@@ -305,6 +385,11 @@ def build_index(scn_dirs: list[tuple[str, Path]], speakers: SpeakerMap | None = 
     songs = apply_song_lines(records, song_patterns)
     hint_scenes = Counter(r["scene_id"] for r in records if r["song_hint"] and r["kind"] != "song")
     meta = {"sources": sources, "errors": errors, "adult": adult,
+            "cstl_en": {v: {"files": c.files, "entries": c.entries,
+                            "lines_with_en": sum(1 for r in records if r["vol"] == v and r["text_en"]),
+                            "speech_without_en": sum(1 for r in records if r["vol"] == v and r["kind"] == "speech"
+                                                     and r["text_jp"] and not r["text_en"])}
+                        for v, c in cstl.items()},
             "song": {"lines_marked": songs, "hint_lines": sum(hint_scenes.values()),
                      "hint_scenes_top": dict(hint_scenes.most_common(30))},
             "quality": {"en_suspect_start": dict(Counter(r["vol"] for r in records if r["en_suspect"])),

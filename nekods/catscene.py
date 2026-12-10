@@ -77,6 +77,54 @@ def lines(strs: list[str]) -> list[dict]:
     return out
 
 
+CSTL_MAGIC = b"CSTL"
+
+
+def is_cstl(data: bytes) -> bool:
+    return data[:4] == CSTL_MAGIC
+
+
+def cstl_entries(data: bytes) -> tuple[list[str], list[dict]]:
+    """Tabel terjemahan CatSystem2 (CSTL) di samping file CatScene Vol. 3.
+
+    Format: b"CSTL" + 4 byte nol, lalu angka ber-panjang-variabel (byte 0xFF = +255, berulang, lalu
+    byte terakhir ditambahkan): jumlah bahasa, nama bahasa ("cn", "en", "jp"), jumlah entri N, kemudian
+    N entri; tiap entri = untuk tiap bahasa (nama penutur, teks), semua string UTF-8 ber-panjang-variabel.
+    Kembalikan (bahasa, [{bahasa: {"name": ..., "text": ...}}]).
+    """
+    pos = 8
+
+    def num() -> int:
+        nonlocal pos
+        n = 0
+        while data[pos] == 0xFF:
+            n += 255
+            pos += 1
+        n += data[pos]
+        pos += 1
+        return n
+
+    def text() -> str:
+        nonlocal pos
+        n = num()
+        s = data[pos:pos + n].decode("utf-8", "replace")
+        pos += n
+        return s
+
+    langs = [text() for _ in range(num())]
+    count = num()
+    entries = []
+    for _ in range(count):
+        e = {}
+        for lang in langs:
+            name = text()
+            e[lang] = {"name": name, "text": text()}
+        entries.append(e)
+    if pos != len(data):
+        raise ValueError(f"CSTL: {len(data) - pos} byte tersisa setelah {count} entri")
+    return langs, entries
+
+
 def command_stats(strs: list[str]) -> Counter:
     c: Counter = Counter()
     for s in strs:

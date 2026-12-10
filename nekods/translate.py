@@ -57,7 +57,10 @@ class Style:
 
 def gold_examples(char: str, n: int = 12) -> list[dict]:
     p = CONFIG / "gold_id" / f"{char}.jsonl"
-    return list(read_jsonl(p))[:n] if p.exists() else []
+    if not p.exists():
+        return []
+    rows = [r for r in read_jsonl(p) if str(r.get("en", "")).strip() and str(r.get("id", "")).strip()]
+    return rows[:n]  # baris template yang belum diisi dilewati
 
 
 def build_prompt(en_conv: dict, ja_conv: dict | None, style: Style) -> list[dict]:
@@ -68,6 +71,8 @@ def build_prompt(en_conv: dict, ja_conv: dict | None, style: Style) -> list[dict
         "the way Indonesians actually chat — NOT formal/textbook Indonesian and NOT a word-for-word translation.",
         "Translate meaning and tone; you may restructure sentences. Use the Japanese original only to check meaning.",
         "Keep character names as given. Never use 'Anda'. Keep emotion markers like ~ or … where natural.",
+        "The placeholder {user} stands for the user's name: copy it exactly, never translate or drop it "
+        "(e.g. '{user}-san' stays '{user}-san').",
         f"Casual word choices (formal→casual): {casual}.",
         "",
         f"ASSISTANT turns are spoken by this character — follow the card exactly:\n{style.card(ch)}",

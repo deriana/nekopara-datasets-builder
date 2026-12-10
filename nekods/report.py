@@ -3,11 +3,12 @@ from __future__ import annotations
 
 from collections import Counter
 
-STYLE_MARKERS = {  # dari audit PDF 05 (dataset lama) sebagai pembanding
-    "chocola": ["にゃ"], "maple": ["ですわ", "わたくし"], "shigure": ["兄様"], "coconut": ["お兄ちゃん"],
-    "azuki": ["あたし", "アタシ", "わよ"], "cinnamon": ["ですよ"], "fraise": ["ご主人"], "vanilla": [],
+STYLE_MARKERS = {  # penanda dari audit PDF 05; maple & fraise dikoreksi dari scan-terms 2026-12-10
+    "chocola": ["にゃ"], "maple": ["あたし", "嘉祥"], "shigure": ["兄様"], "coconut": ["お兄ちゃん"],
+    "azuki": ["あたし", "アタシ", "わよ"], "cinnamon": ["ですよ"], "fraise": ["兄さん"], "vanilla": [],
 }
-OLD_DATASET = {"chocola": 17.5, "maple": 0.6, "shigure": 24.9, "coconut": 16.4, "azuki": 10.2, "cinnamon": 32.6, "fraise": 1.4}
+# Angka dataset lama hanya sebanding untuk penanda yang sama dengan audit (maple/fraise diganti -> tidak ada).
+OLD_DATASET = {"chocola": 17.5, "shigure": 24.9, "coconut": 16.4, "azuki": 10.2, "cinnamon": 32.6}
 
 
 def style_coverage(convs: list[dict]) -> dict:

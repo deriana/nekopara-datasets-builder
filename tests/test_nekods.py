@@ -124,12 +124,17 @@ class NekodsTest(unittest.TestCase):
         self.assertEqual(cho["n_exchanges"], 2)
         van = ja["vol1/test01#0/vanilla/0"]
         self.assertEqual(van["messages"][0]["content"], "バニラ、今日も頼むな")
-        self.assertIn("ご主人様", van["messages"][1]["content"])  # nama protagonis diganti
+        self.assertIn("{user}さん", van["messages"][1]["content"])  # nama protagonis -> {user}, -san tetap
         self.assertNotIn("嘉祥", van["messages"][1]["content"])
+        van_en = next(c for c in convs if c["conv_id"] == "vol1/test01#0/vanilla/0/en")
+        self.assertIn("{user}", van_en["messages"][1]["content"])
+        rel = {"characters": {"vanilla": {"address_user": {"ja": "ご主人様"}}}}
+        cs, _ = conversations.build(self.records, opts=conversations.Options(name_policy="replace"), relations=rel)
+        self.assertIn("ご主人様", next(c for c in cs if c["conv_id"] == "vol1/test01#0/vanilla/0")["messages"][1]["content"])
         self.assertFalse(any(c["scene_id"] == "vol1/test01#1" for c in convs))  # adegan dewasa
         eve = ja["vol1/test01#2/chocola/0"]
         self.assertEqual(eve["messages"][0]["content"], "ご飯にしようか")  # 'にゃ' terlalu pendek -> putus
-        self.assertEqual(stats["drops"]["assistant_too_short"], 1)
+        self.assertEqual(stats["drops"]["assistant_too_thin"], 1)  # 'にゃ': isi < 5 huruf
         self.assertTrue(any(c["lang"] == "en" for c in convs))
 
     def test_split_groups_scene(self):
@@ -154,6 +159,22 @@ class NekodsTest(unittest.TestCase):
         self.assertFalse(res["ok"])
         for k in ("turn_alternation", "assistant_length", "adult_scene"):
             self.assertIn(k, res["errors"])
+        # batas 8–120 hanya untuk JA; terjemahan EN yang lebih panjang tetap lolos
+        en = json.loads(json.dumps(next(c for c in convs if c["lang"] == "en")))
+        en["messages"][-1]["content"] = "word " * 40  # 200 karakter
+        ja = json.loads(json.dumps(next(c for c in convs if c["lang"] == "ja")))
+        ja["conv_id"] += "-long"
+        ja["messages"][-1]["content"] = "あ" * 200
+        res = validate.validate([en, ja], idx)
+        self.assertEqual(res["errors"]["assistant_length"]["examples"], [ja["conv_id"]])
+        # emotions: satu label valid per giliran assistant, yang terakhir sama dengan emotion
+        ok = json.loads(json.dumps(convs[0]))
+        n = sum(m["role"] == "assistant" for m in ok["messages"])
+        ok["emotions"], ok["emotion"] = ["HAPPY"] * n, "HAPPY"
+        self.assertNotIn("schema_emotions", validate.validate([ok], idx)["errors"])
+        for emos in (["HAPPY"] * (n + 1), ["JOY"] * n, ["HAPPY"] * (n - 1) + ["SAD"]):
+            bad = dict(ok, emotions=emos)
+            self.assertIn("schema_emotions", validate.validate([bad], idx)["errors"])
 
     def test_scan_terms(self):
         res = scan_terms.scan(self.records)
@@ -181,13 +202,70 @@ class NekodsTest(unittest.TestCase):
 
 
 
+def rec(i, char, jp, en="", kind="speech", scene="volx/s#0"):
+    return {"utterance_id": f"volx/s/0/{i}", "scene_id": scene, "line_idx": i, "char": char, "kind": kind,
+            "text_jp": jp, "text_en": en, "is_multi_voice": False, "is_adult_scene": False}
+
+
+SPK = {"aliases": {"kashou": ["嘉祥"], "chocola": ["ショコラ"], "vanilla": ["バニラ"], "azuki": ["アズキ"],
+                   "coconut": ["ココナツ"]},
+       "targets": ["chocola", "vanilla", "azuki", "coconut"], "protagonist": "kashou"}
+REL = {"characters": {"coconut": {"name": {"en": "Coconut"}}, "azuki": {"calls": {"coconut": {"ja": "ナッツ", "en": "Nuts"}}}}}
+
+
+class ConversationRulesTest(unittest.TestCase):
+    def build(self, rows):
+        return conversations.build(rows, SPK, relations=REL)
+
+    def test_group_start_trims_first_exchange(self):
+        rows = [rec(0, "vanilla", "ショコラはどう思いますか", "What do you think, Chocola?"),
+                rec(1, "kashou", "まあ、いいんじゃないか", "Well, I think it's fine."),
+                rec(2, "chocola", "ショコラもそう思うにゃ！", "Chocola thinks so too, nya!"),
+                rec(3, "kashou", "ところで今日のケーキはどうだった？", "By the way, how was today's cake?"),
+                rec(4, "chocola", "とってもおいしかったにゃ！", "It was super tasty, nya!")]
+        convs, st = self.build(rows)
+        ja = [c for c in convs if c["lang"] == "ja" and c["character"] == "chocola"]
+        self.assertEqual(len(ja), 1)
+        self.assertEqual(ja[0]["messages"][0]["content"], "ところで今日のケーキはどうだった？")  # pertukaran grup dibuang
+        self.assertEqual(st["drops"]["grup_start_trimmed"], 1)
+
+    def test_group_start_single_exchange_dropped(self):
+        rows = [rec(0, "vanilla", "ご主人様、これはどうですか", "Master, how about this?"),
+                rec(1, "kashou", "うん、いいと思うよ", "Yeah, I think it's good."),
+                rec(2, "chocola", "ショコラも賛成にゃ！", "Chocola agrees, nya!")]
+        convs, st = self.build(rows)
+        self.assertFalse([c for c in convs if c["character"] == "chocola"])
+        self.assertEqual(st["drops"]["grup_start_dropped"], 1)
+
+    def test_assistant_addressing_other_is_cut(self):
+        rows = [rec(0, "kashou", "アズキ、手伝ってくれ", "Azuki, give me a hand."),
+                rec(1, "azuki", "しょうがないわね、手伝ってあげるわよ", "Geez, fine, I'll help you."),
+                rec(2, "kashou", "助かるよ、ありがとう", "That's a big help, thanks."),
+                rec(3, "azuki", "ナッツ、次の準備できてるわよ", "Nuts, I've got the next thing ready.")]
+        convs, st = self.build(rows)
+        az = [c for c in convs if c["lang"] == "en" and c["character"] == "azuki"]
+        self.assertEqual([m["content"] for m in az[0]["messages"]], ["Azuki, give me a hand.", "Geez, fine, I'll help you."])
+        self.assertEqual(st["drops"]["addresses_other"], 1)
+
+    def test_suggestive_and_empty_user_dropped(self):
+        rows = [rec(0, "kashou", "ただいま", "I'm home."),
+                rec(1, "chocola", "おかえりなさい、キスしてにゃ", "Welcome back, give me a kiss, nya."),
+                rec(2, "narration", "", "", kind="narration"),
+                rec(3, "kashou", "……", "......"),
+                rec(4, "chocola", "ご主人様、どうしたのかにゃ？", "Master, what's wrong, nya?")]
+        convs, st = self.build(rows)
+        self.assertFalse([c for c in convs if c["character"] == "chocola"])
+        self.assertEqual(st["drops"]["suggestive"], 1)
+        self.assertEqual(st["drops"]["user_no_content"], 1)
+
+
 class FakeLLM:
     """Pengganti LLM untuk tes: emosi tetap, terjemahan sederhana (satu baku sengaja)."""
 
     def chat_json(self, messages):
         sysmsg = messages[0]["content"]
         if "annotate" in sysmsg:
-            return {"emotion": "HAPPY", "confidence": 2, "reason": "tes"}
+            return {"emotion": "HAPPY", "confidence": 2, "reason": "tes", "standalone": False, "issue": "plot"}
         turns = json.loads(messages[1]["content"])
         out = []
         for t in turns:
@@ -208,6 +286,27 @@ class ReviewPipelineTest(unittest.TestCase):
 
     def tearDown(self):
         self.tmp.cleanup()
+
+    def test_conversation_sample_queue_en_context_and_apply_twins(self):
+        from nekods import review
+        items = review.conversation_sample_queue(self.convs, self.records, per_char=5, text="en")
+        it = next(i for i in items if i["ref"]["conv_id"] == "vol1/test01#0/vanilla/0")
+        texts = [c["text"] for c in it["context"]]
+        self.assertTrue(any(c["label"].startswith("(sebelumnya)") for c in it["context"]))  # konteks naskah
+        self.assertIn("Vanilla, count on you today.", texts)  # EN, bukan JP
+        self.assertEqual(it["buttons"]["choices"][1]["status"], "reject")
+        # percakapan sugestif selalu ikut diantrekan walau tidak terpilih sampel
+        sug = json.loads(json.dumps(self.convs))
+        en = next(c for c in sug if c["conv_id"] == "vol1/test01#2/chocola/0/en")
+        en["messages"][-1]["content"] = "You're so horny today."
+        q = review.conversation_sample_queue(sug, self.records, per_char=0, text="en")
+        self.assertEqual([(i["ref"]["conv_id"], i["flags"]) for i in q], [("vol1/test01#2/chocola/0", ["sugestif"])])
+        dec = {it["rid"]: {"status": "reject", "values": {"keep": "tidak"}}}
+        out, cnt = review.apply_conversations(self.convs, dec)
+        ids = {c["conv_id"] for c in out}
+        self.assertNotIn("vol1/test01#0/vanilla/0", ids)
+        self.assertNotIn("vol1/test01#0/vanilla/0/en", ids)  # kembaran EN ikut dibuang
+        self.assertEqual(cnt["dropped"], 2)
 
     def test_html_renders_and_escapes(self):
         from nekods import review
@@ -230,6 +329,14 @@ class ReviewPipelineTest(unittest.TestCase):
         out, cnt = review.apply_conversations(self.convs, dec)
         self.assertEqual(cnt["emotion_edited"], 1)
         self.assertEqual(cnt["emotion_rejected"], 1)
+        # penilaian standalone ikut tersimpan; prune membuang JA + kembaran EN
+        self.assertTrue(all(c.get("standalone") is False and c.get("standalone_issue") == "plot"
+                            for c in self.convs if c["lang"] == "ja"))
+        keep, st = emotion.prune(self.convs)
+        self.assertEqual(keep, [])
+        self.assertEqual(st["dropped_total"], len(self.convs))
+        keep, _ = emotion.prune(self.convs, {"suggestive"})
+        self.assertEqual(len(keep), len(self.convs))
         # resume: cache dipakai, tidak memanggil LLM lagi
         class Boom:
             def chat_json(self, m): raise AssertionError("tidak boleh dipanggil")
@@ -271,6 +378,80 @@ class ReviewPipelineTest(unittest.TestCase):
         convs, stats = conversations.build(recs)
         self.assertEqual(stats["drops"].get("break_song"), 1)
 
+    def test_address_review_buttons_and_replace_guess(self):
+        from nekods import review
+        res = scan_terms.scan(self.records)
+        rel = {"characters": {"chocola": {"address_user": {"ja": "ご主人さま", "id": "Majikan"}},
+                              "vanilla": {"name": {"id": "Vanilla"}}}}
+        items = review.address_queue(res, rel, text="en", buttons=True)
+        it = next(i for i in items if i["ref"]["slot"] == "address_user" and i["character"] == "chocola")
+        self.assertEqual(it["buttons"]["inputs"], ["id"])
+        self.assertIn("goshujin-sama", it["title"])  # romaji untuk yang tidak membaca kana/kanji
+        self.assertEqual(it["context"][0]["label"], "arti")
+        it["context"] = it["context"][1:]
+        self.assertTrue(it["context"] and all("ご主人" not in c["text"] for c in it["context"]))  # EN, bukan JP
+        self.assertEqual((it["fields"]["ja"], it["fields"]["en"], it["fields"]["id"]), ("ご主人様", "Master", "Majikan"))
+        call = next(i for i in items if i["ref"]["slot"] == "calls" and i["ref"]["target"] == "vanilla")
+        self.assertEqual(call["fields"]["id"], "Vanilla")  # usulan awal = nama sasaran
+        q = {i["rid"]: i for i in items}
+        dec = {it["rid"]: {"status": "accept", "values": {"id": "Tuan"}}}
+        rel2, _ = review.apply_address(dec, q, json.loads(json.dumps(rel)))
+        self.assertEqual(rel2["characters"]["chocola"]["address_user"], {"ja": "ご主人様", "id": "Tuan", "en": "Master"})
+        rel["characters"]["chocola"]["_verified"] = True  # sudah diverifikasi: tebakan tidak ditimpa, ditambah
+        rel3, _ = review.apply_address(dec, q, json.loads(json.dumps(rel)))
+        self.assertEqual(rel3["characters"]["chocola"]["address_user"]["id"], "Majikan / Tuan")
+
+    def test_adult_review_flagged_and_old_candidates(self):
+        from nekods import review
+        from nekods.__main__ import _adult_items
+        js = self.d / "dataset_data.js"
+        js.write_text("window.NEKO_DATASET = " + json.dumps([
+            {"vol": "vol1", "voice_id": "cho_0004", "is_adult": True},
+            {"vol": "vol1", "voice_id": "cho_0005", "is_adult": False},
+            {"vol": "vol1", "voice_id": "cho_0006", "is_adult": True}]) + ";", encoding="utf-8")
+        items = _adult_items(self.records, self.meta, js)
+        by = {i["ref"]["scene_id"]: i for i in items}
+        self.assertEqual(items[0]["ref"]["scene_id"], "vol1/test01#1")  # yang sudah ditandai di depan
+        flagged = by["vol1/test01#1"]
+        self.assertIn("ditandai_config", flagged["flags"])
+        self.assertEqual(flagged["fields"]["is_adult"], "ya")
+        self.assertTrue(any(c["label"].startswith("⚑") for c in flagged["context"]))
+        cand = by["vol1/test01#2"]  # 1 dari 2 baris bersuara bertanda adult lama
+        self.assertEqual(cand["flags"], ["adult_lama_50%"])
+        self.assertEqual(cand["fields"]["is_adult"], "ya")
+        self.assertNotIn("vol1/test01#0", by)
+        only = _adult_items(self.records, self.meta, js, skip_flagged=True, text="en")
+        self.assertEqual([i["ref"]["scene_id"] for i in only], ["vol1/test01#2"])
+        texts = [c["text"] for c in only[0]["context"] if c["label"].startswith("⚑")]
+        self.assertEqual(texts, ["Yay! Chocola is starving, nya!"])  # teks EN, bukan JP
+        res = review.apply_adult({flagged["rid"]: {"status": "edit", "values": {"is_adult": "tidak"}},
+                                  cand["rid"]: {"status": "accept", "values": {}}})
+        self.assertEqual(res, {"add_to_adult_scenes": ["vol1/test01#2"], "cleared": ["vol1/test01#1"]})
+        # nilai bawaan kartu ("tidak") dipakai bila keputusan tidak mengubahnya
+        items = {cand["rid"]: {**cand, "fields": {"is_adult": "tidak"}}}
+        res = review.apply_adult({cand["rid"]: {"status": "accept", "values": {}}}, items)
+        self.assertEqual(res["cleared"], ["vol1/test01#2"])
+        # mode dua tombol: Ya (accept) / Bukan (reject)
+        self.assertEqual([c["value"] for c in cand["buttons"]["choices"]], ["ya", "tidak"])
+        res = review.apply_adult({cand["rid"]: {"status": "reject", "values": {"is_adult": "tidak"}},
+                                  flagged["rid"]: {"status": "accept", "values": {"is_adult": "ya"}}})
+        self.assertEqual(res, {"add_to_adult_scenes": ["vol1/test01#1"], "cleared": ["vol1/test01#2"]})
+        html = review.render_html(only, "adult")
+        self.assertIn('id="breset"', html)
+        self.assertIn("Ya, adult (Y)", html)
+
+    def test_romaji(self):
+        from nekods.romaji import gloss, kana_to_romaji, to_romaji
+        cases = {"ご主人さま": "goshujin-sama", "お兄ちゃん": "onii-chan", "兄様": "nii-sama", "アタシ": "atashi",
+                 "ぼく": "boku", "時雨さま": "Shigure-sama", "メイプルお姉ちゃん": "Maple-onee-chan",
+                 "嘉祥さん": "Kashou-san", "バニラ": "Vanilla"}
+        for jp, ro in cases.items():
+            self.assertEqual(to_romaji(jp), ro, jp)
+        self.assertEqual([kana_to_romaji(x) for x in ("きゃく", "しょうがない", "ちょっと", "じゃあ")],
+                         ["kyaku", "shouganai", "chotto", "jaa"])
+        self.assertIn("-chan", gloss("ショコラちゃん"))
+        self.assertIn("salah tangkap", gloss("うち"))
+
     def test_en_suspect(self):
         self.assertTrue(script_index.en_suspect(", that's the light switch."))
         self.assertTrue(script_index.en_suspect("sure is~"))
@@ -309,6 +490,40 @@ class CatSceneVol3Test(unittest.TestCase):
             self.assertEqual(recs[3]["utterance_id"], "vol3/scene01/0/3")
             convs, _ = conversations.build(recs)
             self.assertTrue(any(c["character"] == "chocola" for c in convs))
+
+    def test_cstl_english_for_catscene(self):
+        def num(n):
+            out = b""
+            while n >= 255:
+                out += b"\xff"
+                n -= 255
+            return out + bytes([n])
+
+        def s(t):
+            b = t.encode("utf-8")
+            return num(len(b)) + b
+
+        langs = ("cn", "en", "jp")
+        entries = [{"cn": ("", ""), "en": ("Kashou", "「Morning, Chocola.」"), "jp": ("嘉祥", "「おはよう、ショコラ」")},
+                   {"cn": ("", ""), "en": ("Chocola", "「Good morning, Master, nya!」"),
+                    "jp": ("ショコラ", "「ご主人様、おはようございますにゃ！」")},
+                   {"cn": ("", ""), "en": ("", "It was sunny outside." + "x" * 300), "jp": ("", "窓の外は晴れていた。")}]
+        cstl = b"CSTL\x00\x00\x00\x00" + num(len(langs)) + b"".join(s(l) for l in langs) + num(len(entries))
+        for e in entries:
+            for l in langs:
+                cstl += s(e[l][0]) + s(e[l][1])
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t)
+            (d / "scene01.cst").write_bytes(build_cst(CST))
+            (d / "scene01.Xnog").write_bytes(cstl)  # stem sama = tabel terjemahan adegan itu
+            recs, meta = script_index.build_index([("vol3", d)], rules=script_index.AdultRules([], []),
+                                                  song_patterns=[])
+            self.assertEqual(meta["errors"], [])
+            self.assertEqual([r["text_en"] for r in recs][:2], ["Morning, Chocola.", "Good morning, Master, nya!"])
+            self.assertEqual(recs[1]["speaker_en"], "Chocola")
+            self.assertTrue(recs[2]["text_en"].startswith("It was sunny outside."))  # panjang > 255 byte
+            self.assertEqual(recs[3]["text_en"], "")  # tidak ada di CSTL
+            self.assertEqual(meta["cstl_en"]["vol3"]["files"], 1)
 
     def test_vol3_audio_audit_and_apply(self):
         from nekods import review, vol3_audio

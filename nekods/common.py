@@ -11,6 +11,16 @@ REPO = Path(__file__).resolve().parent.parent
 CONFIG = REPO / "config"
 EMOTIONS = ["NEUTRAL", "HAPPY", "SHY", "SAD", "ANGRY", "CURIOUS", "SURPRISED"]
 
+# Kata sugestif per baris (EN/JP). Di adegan non-dewasa, percakapan yang memuatnya DIBUANG dari dataset companion
+# (non-R18) dan selalu diantrekan di halaman review. Diperluas 2026-12-10 dari review langkah 7 (ciuman, birahi,
+# bra, menjilat, mandi bersama). Kata kunci adegan R18 utuh ada di config/adult_keywords.txt.
+SUGGESTIVE_RE = re.compile(
+    r"\b(cock|dick|penis|vagina|clit\w*|nipples?|orgasm\w*|semen|ejaculat\w*|erection|slurp\w*|shlurp\w*|fuck\w*|"
+    r"horny|lewd|lecher\w*|pervert\w*|masturbat\w*|sleeping with|sexy|sex|kiss(?:es|ed|ing)?|smooch\w*|in heat|"
+    r"bras?|boob\w*|breasts?|lick\w*|naked|nude|underwear|panties|bath(?:e|ing)? (?:together|with))\b"
+    r"|おちんちん|ペニス|乳首|射精|精液|勃起|セックス|発情|キス|ブラジャー|おっぱい|下着|パンツ|裸|エッチ|えっち|変態|舐め",
+    re.I)
+
 _RUBY_RE = re.compile(r"\[ruby\s+text=\"[^\"]*\"\]")
 _TAG_RE = re.compile(r"%[A-Za-z0-9_\-]*;|\[[a-z]+[^\]]*\]")
 _BRACKETS = [("「", "」"), ("『", "』"), ("（", "）"), ("(", ")")]

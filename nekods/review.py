@@ -21,10 +21,11 @@ import hashlib
 import html
 import json
 import random
+import re
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from .common import EMOTIONS, read_jsonl
+from .common import EMOTIONS, SUGGESTIVE_RE, read_jsonl
 
 # --------------------------------------------------------------------------- queue builders
 
@@ -48,74 +49,235 @@ def conversation_queue(convs: list[dict], sample: float = 0.03, seed: int = 7) -
     return items
 
 
-def adult_queue(records: list[dict], scene_ids: list[str], max_lines: int = 40) -> list[dict]:
-    """Adegan yang kena kata kunci dewasa tapi belum ada di adult_scenes.txt."""
+KEEP_BUTTONS = {"field": "keep", "choices": [
+    {"value": "ya", "label": "✓ Bagus (Y)", "key": "y", "status": "accept", "cls": "b-ok"},
+    {"value": "tidak", "label": "✗ Buang (N)", "key": "n", "status": "reject", "cls": "b-bad"}]}
+
+
+def conversation_sample_queue(convs: list[dict], records: list[dict] | None = None, per_char: int = 20,
+                              text: str = "en", context_lines: int = 3, seed: int = 7) -> list[dict]:
+    """Langkah 7: sampel acak N percakapan JA per karakter untuk dibaca manusia.
+
+    Teks ditampilkan dalam EN resmi (kembaran `/en`); bila tidak ada, JP bertanda "[JP]". `records`
+    (script_index) dipakai untuk menampilkan beberapa baris naskah SEBELUM percakapan (narasi/penutur lain),
+    supaya bisa dinilai apakah percakapan masuk akal tanpa layar game. Keputusan berlaku juga untuk kembaran EN/ID.
+    """
+    rnd = random.Random(seed)
+    by_id = {c["conv_id"]: c for c in convs}
+    pos, by_scene = {}, defaultdict(list)
+    for r in records or []:
+        by_scene[r["scene_id"]].append(r)
+    for rows in by_scene.values():
+        rows.sort(key=lambda r: r["line_idx"])
+        for i, r in enumerate(rows):
+            pos[r["utterance_id"]] = (rows, i)
+
+    def line_text(jp: str, en: str) -> str:
+        return (en or f"[JP] {jp}") if text == "en" else jp
+
+    def suggestive(c: dict) -> bool:
+        twin = by_id.get(c["conv_id"] + "/en")
+        texts = [m["content"] for m in c["messages"]] + ([m["content"] for m in twin["messages"]] if twin else [])
+        return any(SUGGESTIVE_RE.search(t) for t in texts)
+
+    items = []
+    ja = [c for c in convs if c["lang"] == "ja"]
+    for ch in sorted({c["character"] for c in ja}):
+        pool = [c for c in ja if c["character"] == ch]
+        picked = rnd.sample(pool, min(per_char, len(pool)))
+        picked += [c for c in pool if c not in picked and suggestive(c)]  # selalu ikut direview
+        for c in picked:
+            en = by_id.get(c["conv_id"] + "/en")
+            ctx = []
+            first = c.get("utterance_ids", [None])[0]
+            if first in pos and context_lines:
+                rows, i = pos[first]
+                prev = [r for r in rows[:i] if r["text_jp"] or r["text_en"]][-context_lines:]  # lewati baris kosong
+                for r in prev:
+                    who = "narasi" if r["kind"] == "narration" else r["char"]
+                    ctx.append({"label": f"(sebelumnya) {who}", "text": line_text(r["text_jp"], r["text_en"])})
+            for k, m in enumerate(c["messages"]):
+                who = "Kashou (user)" if m["role"] == "user" else ch
+                en_txt = en["messages"][k]["content"] if en and k < len(en["messages"]) else ""
+                ctx.append({"label": f"▶ {who}", "text": line_text(m["content"], en_txt)})
+            flags = [f for f in ("context_dependent", "mentions_protagonist_name") if c.get(f)]
+            if suggestive(c):
+                flags.append("sugestif")
+            items.append({
+                "rid": f"conversation:{c['conv_id']}", "kind": "conversation", "character": ch,
+                "title": f"{ch} · {c['n_exchanges']} pertukaran · {c['conv_id']}",
+                "flags": flags or ["sampel"], "context": ctx, "audio": None,
+                "fields": {"keep": "ya"}, "options": {}, "buttons": KEEP_BUTTONS,
+                "ref": {"conv_id": c["conv_id"]},
+            })
+    return items
+
+
+def adult_queue(records: list[dict], scene_ids: list[str], max_lines: int = 40,
+                info: dict[str, dict] | None = None, highlight: set[str] | None = None,
+                head_lines: int = 8, text: str = "jp") -> list[dict]:
+    """Antrean verifikasi adegan dewasa.
+
+    scene_ids: urutan adegan yang diantrekan. Tanpa `info`: adegan kena kata kunci (perilaku lama).
+    info[sid] = {"flags": [...], "default": "ya"|"tidak", "note": "..."} per adegan.
+    highlight: utterance_id yang ditandai (mis. is_adult dataset lama) -> ditampilkan dengan "⚑"
+    setelah `head_lines` baris pembuka, supaya bagian yang menentukan terlihat tanpa membaca seluruh adegan.
+    text: "jp" atau "en" (EN resmi; baris tanpa EN, mis. Vol. 3 CatScene, jatuh ke JP bertanda "[JP]").
+    """
+    info = info or {}
+    highlight = highlight or set()
     by_scene = defaultdict(list)
     wanted = set(scene_ids)
     for r in records:
         if r["scene_id"] in wanted:
             by_scene[r["scene_id"]].append(r)
+
+    def line(r: dict, mark: bool = False) -> dict:
+        who = r["char"] if r["kind"] != "narration" else "narasi"
+        body = r["text_jp"]
+        if text == "en":
+            body = r.get("text_en") or (f"[JP] {r['text_jp']}" if r["text_jp"] else "")
+        return {"label": ("⚑ " if mark else "") + f"{r['line_idx']} {who}", "text": body}
+
     items = []
     for sid in scene_ids:
         rows = sorted(by_scene.get(sid, []), key=lambda r: r["line_idx"])
-        ctx = [{"label": r["char"] if r["kind"] != "narration" else "narasi", "text": r["text_jp"]}
-               for r in rows[:max_lines]]
-        if len(rows) > max_lines:
-            ctx.append({"label": "…", "text": f"(+{len(rows) - max_lines} baris lagi)"})
+        meta = info.get(sid, {})
+        marked = [r for r in rows if r["utterance_id"] in highlight]
+        ctx = []
+        if meta.get("note"):
+            ctx.append({"label": "info", "text": meta["note"]})
+        if marked:
+            ctx += [line(r) for r in rows[:head_lines]]
+            ctx.append({"label": "…", "text": f"(baris bertanda ⚑: {len(marked)} dari {len(rows)})"})
+            ctx += [line(r, True) for r in marked[:max_lines]]
+            if len(marked) > max_lines:
+                ctx.append({"label": "…", "text": f"(+{len(marked) - max_lines} baris bertanda lagi)"})
+        else:
+            ctx += [line(r) for r in rows[:max_lines]]
+            if len(rows) > max_lines:
+                ctx.append({"label": "…", "text": f"(+{len(rows) - max_lines} baris lagi)"})
         items.append({
             "rid": f"adult_scene:{sid}", "kind": "adult_scene", "character": None,
             "title": f"{sid} — {rows[0]['scene_label'] if rows else ''}",
-            "flags": ["keyword_hit"], "context": ctx, "audio": None,
-            "fields": {"is_adult": "ya"}, "options": {"is_adult": ["ya", "tidak"]},
+            "flags": meta.get("flags", ["keyword_hit"]), "context": ctx, "audio": None,
+            "fields": {"is_adult": meta.get("default", "ya")}, "options": {"is_adult": ["ya", "tidak"]},
+            "buttons": {"field": "is_adult", "choices": [
+                {"value": "ya", "label": "Ya, adult (Y)", "key": "y", "status": "accept", "cls": "b-bad"},
+                {"value": "tidak", "label": "Bukan (N)", "key": "n", "status": "reject", "cls": "b-ok"}]},
             "ref": {"scene_id": sid},
         })
     return items
 
 
-def address_queue(scan: dict, relations: dict | None = None, min_count: int = 1) -> list[dict]:
-    """Hasil scan-terms -> satu item per (penutur, sasaran, varian) untuk dikonfirmasi."""
+def old_adult_lines(dataset_js: Path, records: list[dict]) -> tuple[set[str], dict[str, tuple[int, int]]]:
+    """is_adult dataset speech lama (dataset_data.js) -> (utterance_id bertanda, {scene_id: (bertanda, dikenal)}).
+
+    Dicocokkan lewat (vol, voice_id); hanya petunjuk untuk review (flag per baris lama tidak andal, F-003).
+    """
+    raw = Path(dataset_js).read_text(encoding="utf-8")
+    rows = json.loads(raw.strip().removeprefix("window.NEKO_DATASET = ").rstrip(";").strip())
+    adult = {(r["vol"], str(r["voice_id"]).lower()) for r in rows if r.get("is_adult")}
+    known = {(r["vol"], str(r["voice_id"]).lower()) for r in rows}
+    marked: set[str] = set()
+    per_scene: dict[str, list[int]] = defaultdict(lambda: [0, 0])
+    for r in records:
+        vids = [(r["vol"], Path(v).stem.lower()) for v in r.get("voice_ids", [])]
+        if any(v in known for v in vids):
+            per_scene[r["scene_id"]][1] += 1
+        if any(v in adult for v in vids):
+            per_scene[r["scene_id"]][0] += 1
+            marked.add(r["utterance_id"])
+    return marked, {k: (v[0], v[1]) for k, v in per_scene.items()}
+
+
+ADDRESS_BUTTONS = {"field": "id", "inputs": ["id"], "choices": [
+    {"value": None, "label": "✓ Benar (Y)", "key": "y", "status": "accept", "cls": "b-ok"},
+    {"value": None, "label": "✗ Salah tangkap (N)", "key": "n", "status": "reject", "cls": "b-bad"}]}
+
+
+def address_queue(scan: dict, relations: dict | None = None, min_count: int = 1, text: str = "jp",
+                  buttons: bool = False) -> list[dict]:
+    """Hasil scan-terms -> satu item per (penutur, sasaran, varian) untuk dikonfirmasi.
+
+    text="en": contoh ditampilkan dalam EN resmi (JP hanya bila tidak ada EN). buttons=True: mode dua tombol
+    (Benar / Salah tangkap) + satu isian bahasa Indonesia. Urut per karakter: panggilan ke Kashou, kata ganti
+    diri, lalu panggilan ke karakter lain; masing-masing dari yang paling sering.
+    """
     rel = (relations or {}).get("characters", {})
     items = []
 
     def ex_ctx(prefix: str) -> list[dict]:
         out = []
         for it in scan["examples"].get(prefix, []):
-            out.append({"label": it["loc"], "text": f"{it['jp']}\n{it['en']}"})
+            if text == "en":
+                body = it["en"] or f"[JP] {it['jp']}"
+            else:
+                body = f"{it['jp']}\n{it['en']}"
+            out.append({"label": it["loc"], "text": body})
         return out
 
     def suggest_id(sp: str, tgt: str | None, slot: str) -> str:
         r = rel.get(sp, {})
         v = (r.get("calls", {}).get(tgt, {}) if tgt else r.get(slot, {})).get("id", "")
-        return "" if not v or v.startswith("TODO") else v
+        if v and not v.startswith("TODO"):
+            return v.split(" / ")[0]
+        if tgt:  # usulan awal: nama sasaran
+            name = rel.get(tgt, {}).get("name", {}).get("id", "")
+            return name if name and not name.startswith("TODO") else tgt.capitalize()
+        return ""
 
+    from .romaji import gloss, to_romaji
+
+    def add(sp: str, rid: str, title: str, n: int, ctx: list[dict], ja: str, en: str, ref: dict, order: tuple):
+        term = rid.rsplit(":", 1)[1]
+        arti = gloss(term)
+        ctx = ([{"label": "arti", "text": f"{to_romaji(term)} = {arti}"}] if arti else []) + ctx
+        flags = ["jarang"] if n <= 2 else []
+        if ref["slot"] == "self_ref" and ja in ("うち", "ウチ", "自分"):
+            flags.append("sering_salah_tangkap")  # 'rumah/kami' atau 'diri sendiri' umum, bukan kata ganti
+        it = {"rid": rid, "kind": "address_term", "character": sp, "title": title,
+              "flags": flags, "context": ctx, "audio": None,
+              "fields": {"ja": ja, "en": en, "id": suggest_id(sp, ref["target"], ref["slot"])},
+              "options": {}, "ref": ref, "_order": order}
+        if ref["slot"] == "address_user" and "嘉祥" in ja:
+            it["fields"]["id"] = "Kashou"
+            it["field_help"] = {"id": "Karakter ini memanggil protagonis dengan NAMA. Di aplikasi, user bukan Kashou: "
+                                      "isi 'Kashou' untuk dipertahankan, atau '{user}' agar nanti diganti nama user."}
+        if buttons:
+            it["buttons"] = ADDRESS_BUTTONS
+            it["labels"] = {"id": "Padanan bahasa Indonesia (ubah bila perlu, lalu tekan Benar)"}
+        items.append(it)
+
+    slot_rank = {"address_user": 0, "self_ref": 1, "calls": 2}
     for sp, targets in scan.get("calls", {}).items():
         for tgt, variants in targets.items():
             for term, n in variants.items():
                 if n < min_count:
                     continue
-                items.append({
-                    "rid": f"address_term:{sp}->{tgt}:{term}", "kind": "address_term", "character": sp,
-                    "title": f"{sp} → {tgt}: {term} ({n}×)", "flags": ["jarang"] if n <= 2 else [],
-                    "context": ex_ctx(f"{sp}->{tgt}:{term}"), "audio": None,
-                    "fields": {"ja": term, "en": "", "id": suggest_id(sp, tgt, "")},
-                    "options": {}, "ref": {"speaker": sp, "target": tgt, "slot": "calls", "count": n},
-                })
+                add(sp, f"address_term:{sp}->{tgt}:{term}", f"{sp} → {tgt}: {to_romaji(term)}  ({term}, {n}×)", n,
+                    ex_ctx(f"{sp}->{tgt}:{term}"), term, "",
+                    {"speaker": sp, "target": tgt, "slot": "calls", "count": n}, (sp, 2, tgt, -n))
     for slot, key in (("address_user", "address_protagonist"), ("self_ref", "first_person")):
         for sp, variants in scan.get(key, {}).items():
+            en_top = list(scan.get("en_address", {}).get(sp, {}).items())
+            if slot == "address_user" and sp == "kashou":
+                continue  # protagonis tidak memanggil dirinya sendiri
             for term, n in variants.items():
                 if n < min_count:
                     continue
                 prefix = f"{sp}->protagonist:{term}" if slot == "address_user" else f"{sp}:self:{term}"
-                en_hint = ", ".join(f"{k} {v}×" for k, v in list(scan.get("en_address", {}).get(sp, {}).items())[:3]) \
-                    if slot == "address_user" else ""
-                items.append({
-                    "rid": f"address_term:{sp}:{slot}:{term}", "kind": "address_term", "character": sp,
-                    "title": f"{sp} {'→ Kashou' if slot == 'address_user' else 'menyebut diri'}: {term} ({n}×)",
-                    "flags": ["jarang"] if n <= 2 else [],
-                    "context": ex_ctx(prefix) + ([{"label": "EN resmi (semua baris)", "text": en_hint}] if en_hint else []),
-                    "audio": None, "fields": {"ja": term, "en": "", "id": suggest_id(sp, None, slot)},
-                    "options": {}, "ref": {"speaker": sp, "target": None, "slot": slot, "count": n},
-                })
+                ja = term
+                if term.startswith("("):  # "(nama sendiri)" -> nama karakter itu sendiri
+                    ja = rel.get(sp, {}).get("name", {}).get("ja", term)
+                en_hint = ", ".join(f"{k} {v}×" for k, v in en_top[:3]) if slot == "address_user" else ""
+                ctx = ex_ctx(prefix) + ([{"label": "EN resmi (semua baris)", "text": en_hint}] if en_hint else [])
+                what = "→ Kashou" if slot == "address_user" else "menyebut diri"
+                add(sp, f"address_term:{sp}:{slot}:{term}", f"{sp} {what}: {to_romaji(term)}  ({term}, {n}×)", n,
+                    ctx, ja,
+                    en_top[0][0] if slot == "address_user" and en_top and term == next(iter(variants)) else "",
+                    {"speaker": sp, "target": None, "slot": slot, "count": n}, (sp, slot_rank[slot], "", -n))
+    items.sort(key=lambda i: i.pop("_order"))
     return items
 
 
@@ -163,18 +325,24 @@ background:var(--line)}.s-accept .dot{background:var(--ok)}.s-reject .dot{backgr
 .help{color:var(--mut);font-size:12px}
 .fhelp{white-space:pre-wrap;background:var(--card);border-left:3px solid var(--line);padding:6px 10px;margin:2px 0 4px;font-size:14px}
 .fields label{font-weight:600;color:var(--fg)}audio{width:100%;margin:8px 0}
+.act button.big{font-size:18px;padding:14px 30px}.act button.on{color:#fff}
+.act button.b-bad.on{background:var(--bad)}.act button.b-ok.on{background:var(--ok)}
+#f_note{width:100%}
 """
 
 _JS = r"""
 const Q = JSON.parse(document.getElementById('queue').textContent);
 const KEY = 'nekods-review:' + Q.queue_id;
-let D = JSON.parse(localStorage.getItem(KEY) || '{}');
+const STORE = (() => { try { localStorage.setItem('__t', '1'); localStorage.removeItem('__t'); return localStorage; } catch (e) { return null; } })();
+let D = JSON.parse((STORE && STORE.getItem(KEY)) || '{}');
 let view = [], cur = 0;
 const $ = s => document.querySelector(s);
 const el = (t, a = {}, ...kids) => { const e = document.createElement(t);
   for (const [k, v] of Object.entries(a)) { if (k === 'class') e.className = v; else if (k.startsWith('on')) e[k] = v; else e.setAttribute(k, v); }
   for (const k of kids) e.append(k instanceof Node ? k : document.createTextNode(k ?? '')); return e; };
-function save() { localStorage.setItem(KEY, JSON.stringify(D)); }
+function save() { if (STORE) STORE.setItem(KEY, JSON.stringify(D)); }
+if (!STORE) document.querySelector('header').append(el('span', {class: 'help', style: 'color:var(--bad)'},
+  'Penyimpanan browser tidak tersedia: keputusan hilang bila halaman ditutup — tekan "Ekspor keputusan" sebelum menutup.'));
 function statusOf(it) { return (D[it.rid] || {}).status || 'pending'; }
 function initFilters() {
   const flags = new Set(), chars = new Set();
@@ -216,6 +384,43 @@ function fieldInputs(it) {
   const note = el('textarea', {id: 'f_note', rows: 2}); note.value = dec.note || ''; box.append(note);
   return box;
 }
+function choiceOf(it) {
+  const d = D[it.rid]; if (!d || !it.buttons) return null;
+  const c = it.buttons.choices.find(c => c.status === d.status);
+  const v = (d.values || {})[it.buttons.field];
+  return (c ? c.label.replace(/\s*\(.\)$/, '') : d.status) + (v && c && c.value === null ? ' — ' + v : '');
+}
+function choose(c) {
+  const it = view[cur], n = $('#f_note'), values = {};
+  if (c.value !== null) values[it.buttons.field] = c.value;
+  document.querySelectorAll('[data-bfield]').forEach(i => { values[i.dataset.bfield] = i.value; });
+  D[it.rid] = {status: c.status, values, note: n ? n.value : '', at: new Date().toISOString()};
+  save();
+  if ($('#fstat').value === 'pending') { applyFilter(); } else { cur = Math.min(cur + 1, view.length - 1); renderList(); renderCard(); }
+}
+function renderButtons(it) {
+  const box = el('div', {});
+  const dec = D[it.rid] || {};
+  (it.buttons.inputs || []).forEach(f => {
+    const fl = el('div', {class: 'fields'});
+    fl.append(el('label', {for: 'b_' + f}, (it.labels || {})[f] || f));
+    if ((it.field_help || {})[f]) fl.append(el('div', {class: 'fhelp'}, it.field_help[f]));
+    const inp = el('input', {id: 'b_' + f, type: 'text'}); inp.dataset.bfield = f;
+    inp.value = ((dec.values || {})[f] ?? (it.fields || {})[f]) ?? '';
+    fl.append(inp); box.append(fl);
+  });
+  const row = el('div', {class: 'act'});
+  it.buttons.choices.forEach(c => row.append(el('button',
+    {class: 'big ' + c.cls + (dec.status === c.status ? ' on' : ''), onclick: () => choose(c)}, c.label)));
+  row.append(el('button', {onclick: () => { delete D[it.rid]; save(); renderList(); renderCard(); }}, '↺ Batal'));
+  row.append(el('span', {class: 'status'}, `${cur + 1} / ${view.length}`));
+  box.append(row);
+  box.append(el('label', {for: 'f_note', class: 'help'}, 'catatan (opsional)'));
+  const note = el('textarea', {id: 'f_note', rows: 2}); note.value = (D[it.rid] || {}).note || ''; box.append(note);
+  box.append(el('p', {class: 'help'}, 'Pintasan: ' + it.buttons.choices.map(c => c.key.toUpperCase() + ' = ' + c.label).join(' · ') +
+    ' · J/K berikut/sebelum. Tersimpan otomatis di browser; tekan "Ekspor keputusan" bila selesai.'));
+  return box;
+}
 function renderCard() {
   const C = $('#card'); C.replaceChildren();
   if (!view.length) { C.append(el('p', {}, 'Tidak ada item untuk filter ini.')); return; }
@@ -224,12 +429,14 @@ function renderCard() {
   const chips = el('div', {class: 'chips'});
   if (it.character) chips.append(el('span', {}, it.character));
   (it.flags || []).forEach(f => chips.append(el('span', {class: 'warn'}, f)));
-  chips.append(el('span', {}, 'status: ' + statusOf(it)));
+  chips.append(el('span', {}, it.buttons ? 'keputusan: ' + (choiceOf(it) || 'belum') : 'status: ' + statusOf(it)));
   C.append(chips);
   if (it.audio) C.append(el('audio', {controls: '', preload: 'none', src: it.audio}));
+  if (it.buttons) C.append(renderButtons(it));
   const ctx = el('div', {class: 'ctx'});
   (it.context || []).forEach(c => ctx.append(el('div', {}, el('b', {}, c.label), ' ', c.text)));
   if ((it.context || []).length) C.append(ctx);
+  if (it.buttons) return;
   C.append(fieldInputs(it));
   C.append(el('div', {class: 'act'},
     el('button', {class: 'b-ok', onclick: () => decide('accept')}, '✓ Benar (A)'),
@@ -261,12 +468,19 @@ function importJSON(ev) {
 document.addEventListener('keydown', e => {
   if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
   const k = e.key.toLowerCase();
+  const it = view[cur];
+  if (it && it.buttons) {
+    const c = it.buttons.choices.find(c => c.key === k);
+    if (c) { choose(c); return; }
+    if (['a', 'r', 'e'].includes(k)) return;
+  }
   if (k === 'a') decide('accept'); else if (k === 'r') decide('reject'); else if (k === 'e') decide('edit');
   else if (k === 'j' || e.key === 'ArrowDown') { cur = Math.min(cur + 1, view.length - 1); renderList(); renderCard(); }
   else if (k === 'k' || e.key === 'ArrowUp') { cur = Math.max(cur - 1, 0); renderList(); renderCard(); }
 });
 ['#fstat', '#fflag', '#fchar'].forEach(s => $(s).onchange = applyFilter); $('#fq').oninput = applyFilter;
 $('#bexp').onclick = exportJSON; $('#fimp').onchange = importJSON;
+$('#breset').onclick = () => { if (confirm('Hapus SEMUA keputusan di halaman ini?')) { D = {}; save(); cur = 0; applyFilter(); } };
 initFilters(); applyFilter();
 """
 
@@ -288,6 +502,7 @@ def render_html(items: list[dict], kind: str, title: str | None = None) -> str:
 <input id="fq" type="search" placeholder="cari…" aria-label="cari">
 <div class="prog"><div id="pbar"></div></div><span id="pcount" class="help"></span>
 <button id="bexp">Ekspor keputusan</button>
+<button id="breset" title="hapus semua keputusan di halaman ini">Reset semua</button>
 <label class="help">Impor <input id="fimp" type="file" accept=".json"></label>
 </header>
 <main><nav id="list" aria-label="daftar item"></nav><section id="card"></section></main>
@@ -322,7 +537,8 @@ def apply_conversations(convs: list[dict], decisions: dict) -> tuple[list[dict],
     out, cnt = [], Counter()
     for c in convs:
         cid = c["conv_id"]
-        d_conv = decisions.get(f"conversation:{cid}")
+        base = cid[:-3] if cid.endswith(("/en", "/id")) else cid  # keputusan pada JA berlaku untuk kembaran EN/ID
+        d_conv = decisions.get(f"conversation:{cid}") or decisions.get(f"conversation:{base}")
         d_tr = decisions.get(f"translation:{cid}")
         d_emo = decisions.get(f"emotion:{cid}")
         if (d_conv and d_conv["status"] == "reject") or (d_tr and d_tr["status"] == "reject"):
@@ -355,23 +571,34 @@ def apply_conversations(convs: list[dict], decisions: dict) -> tuple[list[dict],
     return out, dict(cnt)
 
 
-def apply_adult(decisions: dict) -> dict:
+def apply_adult(decisions: dict, items: dict[str, dict] | None = None) -> dict:
+    """items: antrean (adult.jsonl) agar nilai bawaan kartu ikut dipakai saat keputusan tidak mengubahnya."""
     yes, no = [], []
     for rid, d in decisions.items():
         if not rid.startswith("adult_scene:"):
             continue
         sid = rid.split(":", 1)[1]
-        val = (d.get("values") or {}).get("is_adult", "ya")
+        vals = {**((items or {}).get(rid, {}).get("fields") or {}), **(d.get("values") or {})}
+        val = vals.get("is_adult", "ya")
         (no if d["status"] == "reject" or val == "tidak" else yes).append(sid)
     return {"add_to_adult_scenes": sorted(yes), "cleared": sorted(no)}
 
 
 def apply_address(decisions: dict, items: dict[str, dict], relations: dict) -> tuple[dict, list[dict]]:
-    """Isi config/relations.json dari item address_term yang dinyatakan benar/diperbaiki."""
+    """Isi config/relations.json dari item address_term yang dinyatakan benar/diperbaiki.
+
+    Untuk karakter yang belum `_verified`, nilai pertama dari review MENGGANTIKAN tebakan awal (bukti naskah
+    lebih kuat dari tebakan); varian berikutnya yang juga benar ditambahkan dengan " / ". Varian diproses dari
+    yang paling sering muncul, jadi nilai utama = panggilan yang paling sering.
+    """
     chars = relations.setdefault("characters", {})
     applied = []
-    for rid, d in decisions.items():
-        if not rid.startswith("address_term:") or d["status"] == "reject" or rid not in items:
+    written: set[tuple] = set()
+    order = sorted((rid for rid in decisions if rid in items),
+                   key=lambda r: -int(items[r].get("ref", {}).get("count") or 0))
+    for rid in order:
+        d = decisions[rid]
+        if not rid.startswith("address_term:") or d["status"] == "reject":
             continue
         it = items[rid]
         vals = {**it["fields"], **(d.get("values") or {})}
@@ -386,7 +613,10 @@ def apply_address(decisions: dict, items: dict[str, dict], relations: dict) -> t
             dest = c.setdefault(slot, {})
         for lang, v in entry.items():
             prev = dest.get(lang, "")
-            if not prev or prev.startswith("TODO") or d["status"] == "edit":
+            k = (sp, slot, tgt, lang)
+            first = k not in written
+            written.add(k)
+            if not prev or prev.startswith("TODO") or (first and (not c.get("_verified") or d["status"] == "edit")):
                 dest[lang] = v
             elif v not in prev.split(" / "):
                 dest[lang] = f"{prev} / {v}"  # lebih dari satu panggilan yang benar
