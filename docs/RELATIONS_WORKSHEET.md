@@ -1,5 +1,8 @@
 # Lembar Isian: Panggilan, Kata Ganti, Sifat & Relasi Karakter
 
+> **Hasil riset panggilan (JP · EN · ID, dengan bukti dari naskah): [`RELATIONS_TABLE.md`](RELATIONS_TABLE.md).**
+> Beberapa tebakan awal *(cek)* di lembar ini terbukti salah (mis. Maple memanggil 嘉祥, bukan ご主人様, dan memakai あたし).
+
 **Untuk diisi Anda dari referensi** (game, wiki, catatan sendiri). Setelah terisi, Claude mengubahnya menjadi [`config/relations.json`](../config/relations.json) dan menyesuaikan kartu persona `eval/personas/*.json`.
 
 ## Cara mengisi

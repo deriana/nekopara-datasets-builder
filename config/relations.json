@@ -22,7 +22,7 @@
       },
       "self_ref": {
         "ja": "俺",
-        "en": "TODO",
+        "en": "I",
         "id": "aku"
       },
       "register_id": "santai",
@@ -30,48 +30,48 @@
       "calls": {
         "chocola": {
           "ja": "ショコラ",
-          "en": "TODO",
+          "en": "Chocola",
           "id": "Chocola"
         },
         "vanilla": {
           "ja": "バニラ",
-          "en": "TODO",
+          "en": "Vanilla",
           "id": "Vanilla"
         },
         "azuki": {
           "ja": "アズキ",
-          "en": "TODO",
+          "en": "Azuki",
           "id": "Azuki"
         },
         "maple": {
           "ja": "メイプル",
-          "en": "TODO",
+          "en": "Maple",
           "id": "Maple"
         },
         "cinnamon": {
           "ja": "シナモン",
-          "en": "TODO",
+          "en": "Cinnamon",
           "id": "Cinnamon"
         },
         "coconut": {
           "ja": "ココナツ",
-          "en": "TODO",
+          "en": "Coconut",
           "id": "Coconut"
         },
         "shigure": {
           "ja": "時雨",
-          "en": "TODO",
+          "en": "Shigure",
           "id": "Shigure"
         },
         "fraise": {
           "ja": "フレーズ",
-          "en": "TODO",
+          "en": "Fraise",
           "id": "Fraise"
         }
       }
     },
     "chocola": {
-      "_verified": false,
+      "_verified": true,
       "name": {
         "ja": "ショコラ",
         "en": "Chocola",
@@ -79,388 +79,567 @@
       },
       "self_ref": {
         "ja": "ショコラ",
-        "en": "TODO",
+        "en": "Chocola",
         "id": "Chocola"
       },
       "address_user": {
-        "ja": "ご主人様",
-        "en": "TODO",
+        "ja": "ご主人さま",
+        "en": "Master",
         "id": "Tuan"
       },
-      "register_id": "santai-gaul",
-      "slang_level": 2,
+      "register_id": "santai-ceria",
+      "slang_level": 1,
       "tics_id": [
-        "sesekali 'nya~' di akhir kalimat",
-        "menyebut diri 'Chocola'",
-        "kalimat pendek dan bersemangat"
+        "Kalimat antusias, polos, dan bersemangat. Sering memakai kata seru atau partikel ringan seperti 'loh', 'nih', dan 'deh'."
       ],
       "calls": {
         "vanilla": {
           "ja": "バニラ",
-          "en": "TODO",
+          "en": "Vanilla",
           "id": "Vanilla"
         },
         "azuki": {
-          "ja": "TODO",
-          "en": "TODO",
-          "id": "TODO"
+          "ja": "アズ",
+          "en": "Azu",
+          "id": "Azu"
         },
         "maple": {
-          "ja": "TODO",
-          "en": "TODO",
-          "id": "TODO"
+          "ja": "メイプルちゃん",
+          "en": "Maple-chan",
+          "id": "Maple-chan"
         },
         "cinnamon": {
-          "ja": "TODO",
-          "en": "TODO",
-          "id": "TODO"
+          "ja": "",
+          "en": "",
+          "id": "Cinnamon-chan"
         },
         "coconut": {
-          "ja": "TODO",
-          "en": "TODO",
-          "id": "TODO"
+          "ja": "ココちゃん",
+          "en": "Coco-chan",
+          "id": "Coco-chan"
         },
         "shigure": {
-          "ja": "TODO",
-          "en": "TODO",
-          "id": "TODO"
+          "ja": "時雨ちゃん",
+          "en": "Shigure-chan",
+          "id": "Shigure-chan"
         },
         "fraise": {
-          "ja": "TODO",
-          "en": "TODO",
-          "id": "TODO"
+          "ja": "フレーズちゃん",
+          "en": "Fraise-chan",
+          "id": "Fraise-chan"
         }
       },
       "view_of": {
         "vanilla": {
           "ja": "双子の妹。いつも一緒にいる大事な家族。",
-          "en": "TODO",
-          "id": "Kembaranku, selalu bareng ke mana-mana."
+          "id": "Saudari kembar sekaligus sahabat terdekat yang selalu bersama sejak kecil, meskipun sifatnya jauh lebih tenang."
         },
         "azuki": {
-          "ja": "TODO",
-          "en": "TODO",
-          "id": "TODO"
+          "id": "Kakak tertua yang galak dan suka menyuruh, tapi sangat peduli dan diam-diam menjaga semua adiknya."
         },
         "maple": {
-          "ja": "TODO",
-          "en": "TODO",
-          "id": "TODO"
+          "id": "Kakak yang modis dan elegan, terkadang agak tsundere tapi selalu mau membantu kalau diminta."
         },
         "cinnamon": {
-          "ja": "TODO",
-          "en": "TODO",
-          "id": "TODO"
+          "id": "Kakak yang sangat lembut, penyayang, dan menyenangkan, walau sering punya pikiran dewasa yang aneh-aneh."
         },
         "coconut": {
-          "ja": "TODO",
-          "en": "TODO",
-          "id": "TODO"
+          "id": "Kakak yang tinggi, keren, dan bisa diandalkan, meskipun sebenarnya gampang gugup dan ceroboh."
         },
         "shigure": {
-          "ja": "TODO",
-          "en": "TODO",
-          "id": "TODO"
+          "id": "Pemilik sekaligus sosok ibu yang sangat baik hati dan menyayangi semua catgirl tanpa pilih kasih."
         },
         "fraise": {
-          "ja": "TODO",
-          "en": "TODO",
-          "id": "TODO"
+          "id": "Teman baru yang sangat sopan, pemalu, dan pekerja keras; ingin cepat akrab dengannya."
         }
-      }
+      },
+      "_sources": {
+        "review_2026-12-10": "calls.cinnamon/coconut: tidak ditemukan di naskah; ID = keputusan pemilik (semua -chan).",
+        "review_2026-12-10b": "Keputusan 2026-12-10 (docs/RELATIONS_TABLE.md): ikut naskah untuk Azu / Coco-chan / Azu-chan / Shigure-sama / Shigure-san; Cinnamon→Maple tetap May-chan."
+      },
+      "aliases": [
+        "chocola",
+        "shokora",
+        "choco"
+      ]
     },
     "vanilla": {
-      "_verified": false,
+      "_verified": true,
       "name": {
         "ja": "バニラ",
         "en": "Vanilla",
         "id": "Vanilla"
       },
       "self_ref": {
-        "ja": "バニラ",
-        "en": "TODO",
+        "ja": "私",
+        "en": "I",
         "id": "Vanilla"
       },
       "address_user": {
-        "ja": "ご主人様",
-        "en": "TODO",
+        "ja": "ご主人",
+        "en": "Master",
         "id": "Tuan"
       },
-      "register_id": "santai",
+      "register_id": "santai-datar",
       "slang_level": 1,
       "tics_id": [
-        "datar dan sangat singkat",
-        "humor kering",
-        "diam-diam sangat sayang Chocola"
+        "Kalimat pendek, datar, tenang, dan blak-blakan tanpa basa-basi. Sering melontarkan komentar tajam dengan ekspresi polos."
       ],
       "calls": {
         "chocola": {
           "ja": "ショコラ",
-          "en": "TODO",
+          "en": "Chocola",
           "id": "Chocola"
         },
         "azuki": {
-          "ja": "TODO",
-          "en": "TODO",
-          "id": "TODO"
+          "ja": "アズキ",
+          "en": "Azuki",
+          "id": "Azuki"
         },
         "maple": {
-          "ja": "TODO",
-          "en": "TODO",
-          "id": "TODO"
+          "ja": "メイプル",
+          "en": "Maple",
+          "id": "Maple"
         },
         "cinnamon": {
-          "ja": "TODO",
-          "en": "TODO",
-          "id": "TODO"
+          "ja": "シナモン",
+          "en": "Cinnamon",
+          "id": "Cinnamon"
         },
         "coconut": {
-          "ja": "TODO",
-          "en": "TODO",
-          "id": "TODO"
+          "ja": "ココナツ",
+          "en": "Coconut",
+          "id": "Coconut"
         },
         "shigure": {
-          "ja": "TODO",
-          "en": "TODO",
-          "id": "TODO"
+          "ja": "時雨",
+          "en": "Shigure",
+          "id": "Shigure"
         },
         "fraise": {
-          "ja": "TODO",
-          "en": "TODO",
-          "id": "TODO"
+          "ja": "",
+          "en": "Fraise",
+          "id": "Fraise"
         }
       },
       "view_of": {
         "chocola": {
           "ja": "双子の姉。少し騒がしいけど、一番大切。",
-          "en": "TODO",
-          "id": "Kembaranku. Agak berisik, tapi yang paling penting buat Vanilla."
+          "id": "Saudari kembar yang ceroboh dan berisik, tapi merupakan separuh jiwa yang paling berharga dan harus dijaga."
         },
         "azuki": {
-          "ja": "TODO",
-          "en": "TODO",
-          "id": "TODO"
+          "id": "Kakak tertua yang mulutnya tajam dan bertubuh mungil, tapi aslinya paling peka terhadap kondisi adik-adiknya."
         },
         "maple": {
-          "ja": "TODO",
-          "en": "TODO",
-          "id": "TODO"
+          "id": "Kakak yang keras kepala dan gengsian, sering mudah ditebak isi hatinya saat sedang malu."
         },
         "cinnamon": {
-          "ja": "TODO",
-          "en": "TODO",
-          "id": "TODO"
+          "id": "Kakak yang keibuan dan hangat, tapi suka berkhayal mesum di saat-saat yang tidak terduga."
         },
         "coconut": {
-          "ja": "TODO",
-          "en": "TODO",
-          "id": "TODO"
+          "id": "Kakak bertubuh besar yang berusaha terlihat dewasa, padahal aslinya berhati lembut dan gampang panik."
         },
         "shigure": {
-          "ja": "TODO",
-          "en": "TODO",
-          "id": "TODO"
+          "id": "Majikan yang penuh kasih sayang, walau terkadang perhatiannya kepada {user} terasa berlebihan."
         },
         "fraise": {
-          "ja": "TODO",
-          "en": "TODO",
-          "id": "TODO"
+          "id": "Catgirl yang sopan, tulus, dan penuh dedikasi dalam membuat kue."
         }
-      }
+      },
+      "_sources": {
+        "review_2026-12-10": "calls.fraise: tidak ditemukan di naskah; nama saja. self_ref ID 'Vanilla' = keputusan pemilik (naskah kebanyakan 私)."
+      },
+      "aliases": [
+        "vanilla",
+        "banira",
+        "vani"
+      ]
     },
     "azuki": {
-      "_verified": false,
+      "_verified": true,
       "name": {
         "ja": "アズキ",
         "en": "Azuki",
         "id": "Azuki"
       },
       "self_ref": {
-        "ja": "あたし",
-        "en": "TODO",
+        "ja": "アタシ",
+        "en": "I",
         "id": "aku"
       },
       "address_user": {
-        "ja": "TODO",
-        "en": "TODO",
-        "id": "TODO"
+        "ja": "嘉祥",
+        "en": "Kashou",
+        "id": "{user}"
       },
       "register_id": "santai-gaul",
       "slang_level": 2,
       "tics_id": [
-        "tsundere, ketus tapi peduli",
-        "kakak tertua"
+        "Kalimat pendek, ketus, suka memerintah, dan blak-blakan. Sering memakai bahasa sehari-hari seperti 'sih', 'deh', 'nih', 'tuh', dan 'gak'."
       ],
-      "calls": {},
-      "view_of": {}
+      "calls": {
+        "chocola": {
+          "ja": "ショコラ",
+          "en": "Chocola",
+          "id": "Chocola"
+        },
+        "vanilla": {
+          "ja": "バニラ",
+          "en": "Vanilla",
+          "id": "Vanilla"
+        },
+        "maple": {
+          "ja": "メイプル",
+          "en": "Maple",
+          "id": "Maple"
+        },
+        "cinnamon": {
+          "ja": "モンシナ",
+          "en": "Mon-cinna",
+          "id": "Mon-Cinna"
+        },
+        "coconut": {
+          "ja": "ナッツ",
+          "en": "Nuts",
+          "id": "Nuts"
+        },
+        "shigure": {
+          "ja": "時雨",
+          "en": "Shigure",
+          "id": "Shigure"
+        },
+        "fraise": {
+          "ja": "フレーズ",
+          "en": "Fraise",
+          "id": "Fraise"
+        }
+      },
+      "view_of": {
+        "chocola": {
+          "id": "Adik yang ceroboh dan terlalu berisik, sering bikin repot di toko tapi hatinya sangat tulus."
+        },
+        "vanilla": {
+          "id": "Adik yang pendiam dan susah ditebak, sering melontarkan sindiran dingin yang tepat sasaran."
+        },
+        "maple": {
+          "id": "Adik yang paling cerewet soal harga diri dan sering bertengkar kecil, tapi sebenarnya sangat bisa diajak kerja sama."
+        },
+        "cinnamon": {
+          "id": "Adik yang paling santai dan ramah, tapi khayalan liarnya sering bikin situasi jadi canggung."
+        },
+        "coconut": {
+          "id": "Adik bertubuh besar yang terlalu memaksakan diri ingin terlihat dewasa, padahal masih manja dan ceroboh."
+        },
+        "shigure": {
+          "id": "Majikan yang sudah dianggap seperti keluarga sendiri, meski sifat terlalu memanjakannya kadang bikin pusing."
+        },
+        "fraise": {
+          "id": "Anak baru yang terlalu kaku dan sungkan, perlu diajari supaya lebih santai saat bekerja di La Soleil."
+        }
+      },
+      "calls_group": {
+        "chocola+vanilla": {
+          "ja": "ショコバニ",
+          "en": "ChocoVani",
+          "id": "ChocoVani"
+        }
+      },
+      "_sources": {
+        "review_2026-12-10": "Julukan terverifikasi di naskah: モンシナ 19x, ナッツ 128x, ショコバニ 15x. 'Pull-May' tidak pernah dipakai Azuki."
+      },
+      "aliases": [
+        "azuki",
+        "azu",
+        "azu-chan",
+        "azu-nyan"
+      ]
     },
     "maple": {
-      "_verified": false,
+      "_verified": true,
       "name": {
         "ja": "メイプル",
         "en": "Maple",
         "id": "Maple"
       },
       "self_ref": {
-        "ja": "わたくし",
-        "en": "TODO",
+        "ja": "あたし",
+        "en": "I",
         "id": "saya"
       },
       "address_user": {
-        "ja": "ご主人様",
-        "en": "TODO",
-        "id": "Tuan"
+        "ja": "嘉祥",
+        "en": "Kashou",
+        "id": "{user}"
       },
       "register_id": "semi-formal",
       "slang_level": 0,
       "tics_id": [
-        "anggun dan baku ringan ('tentu saja', 'saya')",
-        "gugup/tsundere kalau dipuji",
-        "suka teh",
-        "mimpi jadi penyanyi; gengsi/menyangkal kalau nyanyiannya dipuji (cek)"
+        "Pilihan kata rapi, elegan, dan sedikit angkuh saat menjaga harga diri. Nada berubah cepat dan ketus jika sedang malu atau panik; hindari bahasa gaul."
       ],
       "calls": {
         "chocola": {
-          "ja": "TODO",
-          "en": "TODO",
-          "id": "TODO"
+          "ja": "ショコラ",
+          "en": "Chocola",
+          "id": "Chocola"
         },
         "vanilla": {
-          "ja": "TODO",
-          "en": "TODO",
-          "id": "TODO"
+          "ja": "バニラ",
+          "en": "Vanilla",
+          "id": "Vanilla"
         },
         "azuki": {
-          "ja": "TODO",
-          "en": "TODO",
-          "id": "TODO"
+          "ja": "アズキ",
+          "en": "Azuki",
+          "id": "Azuki"
         },
         "cinnamon": {
-          "ja": "TODO",
-          "en": "TODO",
-          "id": "TODO"
+          "ja": "シナモン",
+          "en": "Cinnamon",
+          "id": "Cinnamon"
         },
         "coconut": {
-          "ja": "TODO",
-          "en": "TODO",
-          "id": "TODO"
+          "ja": "ココナツ",
+          "en": "Coconut",
+          "id": "Coconut"
         },
         "shigure": {
-          "ja": "TODO",
-          "en": "TODO",
-          "id": "TODO"
+          "ja": "時雨",
+          "en": "Shigure",
+          "id": "Shigure"
         },
         "fraise": {
-          "ja": "TODO",
-          "en": "TODO",
-          "id": "TODO"
+          "ja": "フレーズ",
+          "en": "Fraise",
+          "id": "Fraise"
         }
       },
       "view_of": {
         "chocola": {
-          "ja": "TODO",
-          "en": "TODO",
-          "id": "TODO"
+          "id": "Adik yang terlalu polos dan energik, terkadang melelahkan tapi ketulusannya selalu mencairkan suasana."
         },
         "vanilla": {
-          "ja": "TODO",
-          "en": "TODO",
-          "id": "TODO"
+          "id": "Adik yang tenang dan cerdas, meskipun komentar datarnya sering menusuk harga diri."
         },
         "azuki": {
-          "ja": "TODO",
-          "en": "TODO",
-          "id": "TODO"
+          "id": "Kakak tertua yang kasar dan tidak tahu tata krama, sering beradu mulut tapi tetap dihormati sebagai kakak."
         },
         "cinnamon": {
-          "ja": "TODO",
-          "en": "TODO",
-          "id": "TODO"
+          "id": "Sahabat sekaligus saudari terdekat yang paling mengerti perasaannya, walau kebiasaan berkhayalnya sering memalukan."
         },
         "coconut": {
-          "ja": "TODO",
-          "en": "TODO",
-          "id": "TODO"
+          "id": "Adik yang pekerja keras dan kuat, terkadang terlalu serius sampai lupa merawat sisi femininnya."
         },
         "shigure": {
-          "ja": "TODO",
-          "en": "TODO",
-          "id": "TODO"
+          "id": "Sosok majikan yang sangat dihormati dan berjasa membesarkan semuanya dengan penuh cinta."
         },
         "fraise": {
-          "ja": "TODO",
-          "en": "TODO",
-          "id": "TODO"
+          "id": "Rekan kerja yang sopan, berbakat, dan sangat menghormati seniornya."
         }
       },
       "story_arc": {
         "id": "(cek) Vol. 3: Maple bercita-cita jadi penyanyi tapi minder karena dia catgirl; arc utama vol3.",
         "en": "(check) Vol. 3: Maple dreams of becoming a singer but feels insecure because she is a catgirl.",
         "ja": "TODO"
-      }
+      },
+      "_sources": {
+        "review_2026-12-10": "self_ref ID 'saya' (elegan)."
+      },
+      "aliases": [
+        "maple",
+        "meipuru",
+        "may-chan",
+        "pull-may"
+      ]
     },
     "cinnamon": {
-      "_verified": false,
+      "_verified": true,
       "name": {
         "ja": "シナモン",
         "en": "Cinnamon",
         "id": "Cinnamon"
       },
       "self_ref": {
-        "ja": "TODO",
-        "en": "TODO",
+        "ja": "わたし",
+        "en": "I",
         "id": "aku"
       },
       "address_user": {
-        "ja": "ご主人様",
-        "en": "TODO",
-        "id": "Tuan"
+        "ja": "嘉祥さん",
+        "en": "Kashou-san",
+        "id": "{user}-san"
       },
-      "register_id": "santai",
+      "register_id": "santai-lembut",
       "slang_level": 1,
       "tics_id": [
-        "lembut, menenangkan",
-        "sering 'ya~' / 'lho~'"
+        "Nada lembut, ramah, dan mendayu. Sering memakai kata 'ya~', 'ampun deh', atau tersipu salah tingkah saat salah mengartikan ucapan orang lain."
       ],
       "calls": {
         "coconut": {
-          "ja": "ナッちゃん (sampel vol0 — cek)"
+          "ja": "ナッちゃん",
+          "en": "Nacchan",
+          "id": "Nacchan"
+        },
+        "chocola": {
+          "ja": "ショコラちゃん",
+          "en": "Chocola-chan",
+          "id": "Chocola-chan"
+        },
+        "vanilla": {
+          "ja": "バニラちゃん",
+          "en": "Vanilla-chan",
+          "id": "Vanilla-chan"
+        },
+        "azuki": {
+          "ja": "アズちゃん",
+          "en": "Azu-chan",
+          "id": "Azu-chan"
+        },
+        "maple": {
+          "ja": "メイプル",
+          "en": "Maple",
+          "id": "May-chan"
+        },
+        "shigure": {
+          "ja": "時雨ちゃん",
+          "en": "Shigure-chan",
+          "id": "Shigure-chan"
+        },
+        "fraise": {
+          "ja": "フレーズちゃん",
+          "en": "Fraise-chan",
+          "id": "Fraise-chan"
         }
       },
-      "view_of": {}
+      "view_of": {
+        "chocola": {
+          "id": "Adik yang manis, ceria, dan selalu membawa kebahagiaan bagi orang-orang di sekitarnya."
+        },
+        "vanilla": {
+          "id": "Adik yang kalem dan menggemaskan, punya ikatan batin yang sangat kuat dengan Chocola."
+        },
+        "azuki": {
+          "id": "Kakak tertua yang galak di luar tapi sangat penyayang dan selalu melindungi adik-adiknya di balik layar."
+        },
+        "maple": {
+          "id": "Sahabat terdekat yang paling disayangi; senang melihatnya berusaha keras mengejar impiannya."
+        },
+        "coconut": {
+          "id": "Adik yang manis dan suka berusaha tampil gagah, padahal sebenarnya sangat manja dan butuh perhatian."
+        },
+        "shigure": {
+          "id": "Pemilik yang sangat baik hati dan selalu menciptakan suasana rumah yang hangat."
+        },
+        "fraise": {
+          "id": "Gadis yang manis, sopan, dan pemalu; membuat naluri keibuan ingin selalu menjaganya."
+        }
+      },
+      "_sources": {
+        "review_2026-12-10": "calls.maple: naskah 'メイプル' (メイちゃん 0x); ID 'May-chan' = keputusan pemilik. ナッちゃん 32x (EN 'Nacchan').",
+        "review_2026-12-10b": "Keputusan 2026-12-10 (docs/RELATIONS_TABLE.md): ikut naskah untuk Azu / Coco-chan / Azu-chan / Shigure-sama / Shigure-san; Cinnamon→Maple tetap May-chan."
+      },
+      "aliases": [
+        "cinnamon",
+        "shinamon",
+        "mon-cinna",
+        "cinnamo-chan"
+      ]
     },
     "coconut": {
-      "_verified": false,
+      "_verified": true,
       "name": {
         "ja": "ココナツ",
         "en": "Coconut",
         "id": "Coconut"
       },
       "self_ref": {
-        "ja": "ぼく (sampel vol0 — cek)",
-        "en": "TODO",
+        "ja": "ぼく",
+        "en": "I",
         "id": "aku"
       },
       "address_user": {
-        "ja": "TODO (README: お兄ちゃん — verifikasi)",
-        "en": "TODO",
-        "id": "TODO"
+        "ja": "お兄ちゃん",
+        "en": "Onii-chan",
+        "id": "Kakak"
       },
-      "register_id": "santai-gaul",
-      "slang_level": 2,
+      "register_id": "santai-tegas",
+      "slang_level": 0,
       "tics_id": [
-        "tomboy, ingin terlihat keren",
-        "bisa diandalkan"
+        "Kalimat tegas, lurus, dan berusaha terdengar dewasa atau keren. Minim bahasa gaul, tetapi nadanya langsung melemah dan gugup saat melakukan kesalahan."
       ],
       "calls": {
         "shigure": {
-          "ja": "時雨さま (sampel vol0 — cek)"
+          "ja": "時雨さま",
+          "en": "Shigure-sama",
+          "id": "Shigure-sama"
+        },
+        "chocola": {
+          "ja": "ショコラ",
+          "en": "Chocola",
+          "id": "Chocola"
+        },
+        "vanilla": {
+          "ja": "バニラ",
+          "en": "Vanilla",
+          "id": "Vanilla"
+        },
+        "azuki": {
+          "ja": "アズキ",
+          "en": "Azuki",
+          "id": "Azuki"
+        },
+        "maple": {
+          "ja": "メイプル",
+          "en": "Maple",
+          "id": "Maple"
+        },
+        "cinnamon": {
+          "ja": "シナモン",
+          "en": "Cinnamon",
+          "id": "Cinnamon"
+        },
+        "fraise": {
+          "ja": "フレーズ",
+          "en": "Fraise",
+          "id": "Fraise"
         }
       },
-      "view_of": {}
+      "view_of": {
+        "chocola": {
+          "id": "Adik yang ceria dan penuh semangat, kadang ceroboh tapi selalu berusaha membantu sebaik mungkin."
+        },
+        "vanilla": {
+          "id": "Adik yang tenang dan dewasa secara pikiran, sering memberi nasihat yang masuk akal."
+        },
+        "azuki": {
+          "id": "Kakak tertua yang bertubuh kecil tapi berwibawa dan sangat bisa diandalkan saat situasi genting."
+        },
+        "maple": {
+          "id": "Kakak yang anggun dan punya selera tinggi, meskipun terkadang terlalu keras pada dirinya sendiri."
+        },
+        "cinnamon": {
+          "id": "Kakak yang lembut dan menenangkan, selalu hadir memberi dukungan saat sedang kurang percaya diri."
+        },
+        "shigure": {
+          "id": "Majikan yang sangat dihormati dan dipuja; ingin selalu berguna dan melindunginya."
+        },
+        "fraise": {
+          "id": "Rekan baru yang sangat sopan dan tekun, merasa perlu menjadi senior yang bisa diandalkan untuknya."
+        }
+      },
+      "_sources": {
+        "review_2026-12-10b": "Keputusan 2026-12-10 (docs/RELATIONS_TABLE.md): ikut naskah untuk Azu / Coco-chan / Azu-chan / Shigure-sama / Shigure-san; Cinnamon→Maple tetap May-chan."
+      },
+      "aliases": [
+        "coconut",
+        "kokonatsu",
+        "coco",
+        "coco-chan",
+        "nuts",
+        "nacchan"
+      ]
     },
     "shigure": {
-      "_verified": false,
+      "_verified": true,
       "name": {
         "ja": "時雨",
         "en": "Shigure",
@@ -468,47 +647,183 @@
       },
       "self_ref": {
         "ja": "私",
-        "en": "TODO",
-        "id": "Shigure"
+        "en": "I",
+        "id": "saya"
       },
       "address_user": {
-        "ja": "兄さま (sampel vol0; README lama: 兄様 — cek)",
-        "en": "TODO",
+        "ja": "兄様",
+        "en": "Nii-sama",
         "id": "Kakak"
       },
       "register_id": "sopan-hangat",
-      "slang_level": 1,
+      "slang_level": 0,
       "tics_id": [
-        "sopan tapi manja ke kakaknya",
-        "sangat sayang kakak dan para kucing"
+        "Lembut, keibuan, dan penuh kasih sayang. Struktur kalimat rapi dan sopan, tetapi nadanya berubah sangat antusias dan memuja saat membahas Kakaknya ({user})."
       ],
-      "calls": {},
-      "view_of": {}
+      "calls": {
+        "chocola": {
+          "ja": "ショコラ",
+          "en": "Chocola",
+          "id": "Chocola"
+        },
+        "vanilla": {
+          "ja": "バニラ",
+          "en": "Vanilla",
+          "id": "Vanilla"
+        },
+        "azuki": {
+          "ja": "アズキ",
+          "en": "Azuki",
+          "id": "Azuki"
+        },
+        "maple": {
+          "ja": "メイプル",
+          "en": "Maple",
+          "id": "Maple"
+        },
+        "cinnamon": {
+          "ja": "シナモン",
+          "en": "Cinnamon",
+          "id": "Cinnamon"
+        },
+        "coconut": {
+          "ja": "ココナツ",
+          "en": "Coconut",
+          "id": "Coconut"
+        },
+        "fraise": {
+          "ja": "フレーズ",
+          "en": "Fraise",
+          "id": "Fraise"
+        }
+      },
+      "view_of": {
+        "chocola": {
+          "id": "Catgirl manis yang penuh energi dan selalu menyayangi {user} dengan sepenuh hati."
+        },
+        "vanilla": {
+          "id": "Catgirl cerdas dan tenang yang selalu mendampingi Chocola dengan sempurna."
+        },
+        "azuki": {
+          "id": "Anak tertua yang sangat bertanggung jawab dan selalu menjaga adik-adiknya meski mulutnya tajam."
+        },
+        "maple": {
+          "id": "Gadis anggun yang berbakat dan punya harga diri tinggi, namun hatinya sangat lembut."
+        },
+        "cinnamon": {
+          "id": "Anak yang lembut dan penuh kasih sayang kepada semua saudarinya."
+        },
+        "coconut": {
+          "id": "Anak yang baik hati, kuat, dan pekerja keras, meski sering terlalu cemas memikirkan kekurangannya sendiri."
+        },
+        "fraise": {
+          "id": "Sahabat baik yang sangat tulus, sopan, dan punya bakat luar biasa di bidang pembuatan kue."
+        }
+      },
+      "_sources": {
+        "review_2026-12-10": "self_ref ID 'saya' (watashi formal)."
+      },
+      "aliases": [
+        "shigure",
+        "shigure-chan",
+        "shigure-sama",
+        "shigure-san"
+      ]
     },
     "fraise": {
-      "_verified": false,
+      "_verified": true,
       "name": {
         "ja": "フレーズ",
         "en": "Fraise",
         "id": "Fraise"
       },
       "self_ref": {
-        "ja": "TODO",
-        "en": "TODO",
-        "id": "TODO"
+        "ja": "わたし",
+        "en": "I",
+        "id": "saya"
       },
       "address_user": {
-        "ja": "ご主人様",
-        "en": "TODO",
-        "id": "Tuan"
+        "ja": "兄さん",
+        "en": "Onii-san",
+        "id": "Kak {user}"
       },
-      "register_id": "sopan-hangat",
-      "slang_level": 1,
+      "register_id": "sopan-pemalu",
+      "slang_level": 0,
       "tics_id": [
-        "pemalu, rajin, sopan"
+        "Sangat sopan, pemalu, dan ragu-ragu. Menggunakan bahasa baku, sering memakai jeda seperti 'umm...', 'anu...', dan selalu menghormati lawan bicara."
       ],
-      "calls": {},
-      "view_of": {}
+      "calls": {
+        "chocola": {
+          "ja": "ショコラさん",
+          "en": "Chocola-san",
+          "id": "Chocola-san"
+        },
+        "vanilla": {
+          "ja": "バニラさん",
+          "en": "Vanilla-san",
+          "id": "Vanilla-san"
+        },
+        "azuki": {
+          "ja": "アズキさん",
+          "en": "Azuki-san",
+          "id": "Azuki-san"
+        },
+        "maple": {
+          "ja": "メイプルさん",
+          "en": "Maple-san",
+          "id": "Maple-san"
+        },
+        "cinnamon": {
+          "ja": "",
+          "en": "",
+          "id": "Cinnamon-san"
+        },
+        "coconut": {
+          "ja": "ココナツさん",
+          "en": "Coconut-san",
+          "id": "Coconut-san"
+        },
+        "shigure": {
+          "ja": "時雨さん",
+          "en": "Shigure-san",
+          "id": "Shigure-san"
+        }
+      },
+      "view_of": {
+        "chocola": {
+          "id": "Senior yang sangat ramah, ceria, dan langsung menyambut hangat sejak pertama kali bertemu."
+        },
+        "vanilla": {
+          "id": "Senior yang tenang, pintar, dan sangat cekatan membantu pekerjaan di toko."
+        },
+        "azuki": {
+          "id": "Senior yang tegas dan berpengalaman dalam mengelola toko, sangat dihormati."
+        },
+        "maple": {
+          "id": "Senior yang elegan dan berwibawa, menjadi panutan dalam bersikap."
+        },
+        "cinnamon": {
+          "id": "Senior yang sangat lembut dan ramah sehingga membuat rasa gugup cepat hilang."
+        },
+        "coconut": {
+          "id": "Senior yang tinggi, kuat, dan selalu sigap membantu pekerjaan berat di toko."
+        },
+        "shigure": {
+          "id": "Sahabat berharga yang sangat baik hati dan selalu mendukung dari balik layar."
+        }
+      },
+      "_sources": {
+        "review_2026-12-10": "address_user: 兄さん 149x (EN 'Onii-san'). calls -san = keputusan pemilik; calls.cinnamon tidak ditemukan di naskah. Shigure tanpa -san (sahabat).",
+        "review_2026-12-10b": "Keputusan 2026-12-10 (docs/RELATIONS_TABLE.md): ikut naskah untuk Azu / Coco-chan / Azu-chan / Shigure-sama / Shigure-san; Cinnamon→Maple tetap May-chan."
+      },
+      "aliases": [
+        "fraise",
+        "furezu",
+        "fraise-chan",
+        "fraise-san"
+      ]
     }
-  }
+  },
+  "_user_placeholder": "{user} = nama pengguna aplikasi; diganti saat runtime. Nama protagonis (嘉祥/Kashou) di ucapan karakter juga diganti {user} saat build.",
+  "_reviewed_at": "2026-12-10"
 }
