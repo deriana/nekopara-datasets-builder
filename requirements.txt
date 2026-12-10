@@ -5,3 +5,5 @@ soundfile>=0.12.1
 numpy>=1.26.0
 librosa>=0.10.1
 charset-normalizer>=3.3.0
+pyarrow>=15.0.0          # nekods speech (baca/tulis parquet)
+# lingua-language-detector  # opsional: cek bahasa di nekods translate-id

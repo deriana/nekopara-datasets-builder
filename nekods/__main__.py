@@ -183,6 +183,20 @@ def cmd_vol3_audio(a):
     print(f"review: {_review_path(a, 'vol3_audio')} ({len(items)} item)")
 
 
+def cmd_speech(a):
+    from . import speech
+    opts = speech.SpeechOptions(min_align=a.min_align, use_librosa=not a.no_librosa)
+    idx = a.index or (a.out / "script_index.jsonl")
+    stats = speech.run(a.parquet, a.out / "speech", idx if Path(idx).exists() else None, opts,
+                       review_sample=a.sample, write_audio=not a.no_audio)
+    items = list(read_jsonl(a.out / "speech" / "review" / "queue_speech.jsonl"))
+    html = review.write_review(items, a.out / "speech" / "review" / "speech.html", "speech",
+                               f"Review speech — {len(items)} item")
+    print(json.dumps({k: stats[k] for k in ("rows", "index_used", "librosa_used", "flags_total",
+                                             "excluded_by_reason", "split", "review_queue")}, ensure_ascii=False, indent=1))
+    print(f"review: {html}")
+
+
 def _append_lines(path: Path, lines: list[str], header: str) -> int:
     existing = set(script_index.read_lines_config(path))
     new = [l for l in lines if l not in existing]
@@ -320,6 +334,15 @@ def main(argv=None):
     p.add_argument("--write-config", action="store_true", help="tulis ke config/ (adult_scenes, song_lines, relations)")
     p.add_argument("--noise", type=float, default=0.0, help="translation: porsi user turn dibuat seperti ketikan chat (mis. 0.2)")
     p.set_defaults(fn=cmd_apply)
+
+    p = sub.add_parser("speech", help="perbaiki dataset speech (parquet HF lama): flag, trim/loudness, split, review audio")
+    p.add_argument("--parquet", nargs="+", required=True, type=Path, help="shard parquet speech lama")
+    p.add_argument("--index", type=Path, help="script_index.jsonl (default: <out>/script_index.jsonl bila ada)")
+    p.add_argument("--min-align", type=float, default=0.8)
+    p.add_argument("--sample", type=float, default=0.05, help="sampel acak baris bersih per penutur untuk review")
+    p.add_argument("--no-librosa", action="store_true", help="lewati analisis pitch (cepat; deteksi nyanyian hanya dari teks)")
+    p.add_argument("--no-audio", action="store_true", help="jangan salin audio ke halaman review")
+    p.set_defaults(fn=cmd_speech)
 
     p = sub.add_parser("vol3-audio", help="audit ogg Vol. 3 yang tak tertranskrip/tak terpasang + review audio")
     p.add_argument("--raw", required=True, type=Path, help="folder _raw_dump vol3 (asr_cache.json, voice/, update/)")

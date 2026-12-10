@@ -153,7 +153,30 @@ python -m nekods vol3-audio --raw D:\dekstop-pet-ai\dataset\vol3\_raw_dump --vol
 
 ## 11. Dataset speech (GPT-SoVITS)
 
-Lihat bagian **Speech** di bawah (ditambahkan bersama `nekods/speech.py`).
+Memperbaiki shard parquet speech yang sudah ada (HF `nekopara-jp-en-speech`), tanpa membangun ulang dari ogg. Jalankan **setelah** `index` agar flag dewasa per adegan dan teks naskah dipakai.
+
+```powershell
+pip install pyarrow numpy soundfile            # librosa opsional (deteksi nyanyian dari pitch; lambat)
+python -m nekods speech --parquet D:\...\data\vol0-00000-of-00001.parquet D:\...\data\vol3-*.parquet --no-librosa   # cepat
+python -m nekods speech --parquet ...                                                        # dengan librosa
+```
+
+Yang dilakukan:
+
+| Masalah | Penanganan |
+|---|---|
+| EN vol0 kehilangan kata pertama (sampel: 347/376 jelas terpotong; sisanya diawali `~`/`...` dan kemungkinan juga terpotong) | volume dengan ≥ 50% baris terpotong dianggap rusak seluruhnya → EN diganti `text_en` dari `script_index` (`en_restored`). Tanpa indeks: tetap ditandai `en_truncated` |
+| `is_adult` per baris tidak andal (sampel vol3: 36 dari 99 baris R18 tidak ditandai) | memakai `is_adult_scene` dari `script_index`; baris adegan dewasa dikeluarkan |
+| transkripsi JA kosong | dipulihkan dari naskah (`ja_restored`) atau dikeluarkan (`no_ja_text`) |
+| `similarity` dua skala (F-041) | `align_method` + `align_score`; Whisper < 0,8 → `low_align` → review |
+| hening di awal/akhir, volume tidak rata | trim (sisa 0,1 s) + normalisasi −20 dBFS, nilai asli disimpan |
+| nyanyian | `song_candidate` dari teks lirik / pitch (librosa) → review; **ambang belum dikalibrasi** — kalibrasi pakai klip nyanyian Maple vol3 begitu ketemu |
+| split acak | split held-out per adegan, ≥ 30 klip test per penutur |
+
+- [ ] Baca `speech/speech_stats.json` (flag per volume & penutur, distribusi loudness/hening).
+- [ ] Buka `speech/review/speech.html` (ada pemutar audio): label `speech`/`song`/`nonverbal`/`wrong_text`, perbaiki transkripsi bila salah dengar. Usulan `song` + **Benar** = klip dikeluarkan.
+- [ ] `python -m nekods apply-review --decisions decisions_speech_....json` → `speech_fixed-*.parquet` diperbarui.
+- [ ] Gabungkan dengan hasil `vol3-audio` (§10) untuk klip vol3 yang dulu tidak terpasang.
 
 ## R. Halaman review HTML (untuk semua yang meragukan)
 

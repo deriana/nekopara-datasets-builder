@@ -247,6 +247,7 @@ class ReviewPipelineTest(unittest.TestCase):
     def test_en_suspect(self):
         self.assertTrue(script_index.en_suspect(", that's the light switch."))
         self.assertTrue(script_index.en_suspect("sure is~"))
+        self.assertTrue(script_index.en_suspect("'t be stupid!"))
         self.assertFalse(script_index.en_suspect("~ ♪ A cold glass of milk"))
         self.assertFalse(script_index.en_suspect("I'm here."))
 

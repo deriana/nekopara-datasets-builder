@@ -50,7 +50,7 @@ def en_suspect(en: str) -> bool:
         return False
     if e[0] in "~♪…." or e.startswith("..."):
         return False
-    return e[0].islower() or e[0] in ",;:!?)" or e.startswith(" ")
+    return e[0].islower() or e[0] in ",;:!?)'’-" or e.startswith(" ")
 
 
 # --------------------------------------------------------------------------- speakers
