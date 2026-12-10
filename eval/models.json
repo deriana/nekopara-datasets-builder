@@ -21,6 +21,12 @@
       "_note": "GGUF terbit yang diimpor lewat Modelfile (TEMPLATE ChatML)."
     },
     {
+      "key": "F_chatv2_lora",
+      "model": "nekopara-chatv2",
+      "options": {"temperature": 0.7, "top_p": 0.9, "repeat_penalty": 1.1},
+      "_note": "LoRA chat v2 (2026-12-11, Colab T4, 3 epoch, checkpoint terbaik = epoch 1). Modelfile: D:/nekopara_models/qwen2.5/chat_v2_2026-12-11/"
+    },
+    {
       "key": "C_qwen3_4b",
       "model": "qwen3:4b",
       "options": {"temperature": 0.7, "top_p": 0.8, "top_k": 20, "repeat_penalty": 1.05}

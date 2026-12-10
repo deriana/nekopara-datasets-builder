@@ -38,8 +38,20 @@ colab restart-kernel -s "$SESSION" < /dev/null   # buang model uji singkat dari 
 colab exec -s "$SESSION" -f "$SCRIPT" --timeout 0 --env SKIP_INSTALL=1 \
   --env EPOCHS="${EPOCHS:-3}" --env GGUF="${GGUF:-1}" < /dev/null
 
-mkdir -p "$OUT"
-colab download -s "$SESSION" /content/qwen_nekopara/training_meta.json "$OUT/training_meta.json" < /dev/null
-colab download -s "$SESSION" /content/nekopara_qwen25_3b.zip "$OUT/nekopara_qwen25_3b.zip" < /dev/null
+# Hasil di /content/out: training_meta.json, lora_adapter.zip, gguf.partNN (400 MB) + gguf.sha256, Modelfile.unsloth.
+# Disimpan di subfolder bertanggal supaya model lama di $OUT tidak tertimpa.
+DEST="$OUT/chat_v2_$(date +%F)"; PARTS="$DEST/_parts"; mkdir -p "$PARTS"
+files=$(colab ls -s "$SESSION" /content/out < /dev/null | tr -d '/' )
+for f in $files; do
+  for try in 1 2 3; do colab download -s "$SESSION" "/content/out/$f" "$PARTS/$f" < /dev/null && break; sleep 5; done
+  [ -f "$PARTS/$f" ] || { echo "download $f gagal — sesi dibiarkan hidup"; exit 1; }
+done
+if ls "$PARTS"/gguf.part* >/dev/null 2>&1; then
+  cat "$PARTS"/gguf.part* > "$DEST/nekopara-qwen2.5-3b-chatv2-Q4_K_M.gguf"
+  [ "$(sha256sum "$DEST/nekopara-qwen2.5-3b-chatv2-Q4_K_M.gguf" | cut -d' ' -f1)" = "$(cat "$PARTS/gguf.sha256")" ] \
+    || { echo "sha256 GGUF tidak cocok — sesi dibiarkan hidup"; exit 1; }
+fi
+mv "$PARTS"/training_meta.json "$PARTS"/lora_adapter.zip "$DEST"/ 2>/dev/null; mv "$PARTS"/Modelfile.unsloth "$DEST"/ 2>/dev/null
+rm -rf "$PARTS"
 [ "${KEEP:-0}" = 1 ] || colab stop -s "$SESSION" < /dev/null
-echo "== selesai: $OUT"
+echo "== selesai: $DEST"; ls -la "$DEST"

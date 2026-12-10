@@ -2,6 +2,27 @@
 
 **Status 2026-12-11: SIAP TRAINING (10/10).** `python -m nekods ready` hijau semua. Langkah berikutnya: B4 (upload export ke HF private + push), lalu jalankan notebook di Colab.
 
+## Training pertama (2026-12-11)
+
+`bash scripts/colab_train.sh` dari WSL (google-colab-cli, Colab T4): 696 train / 26 validation, 3 epoch, 13,6 menit.
+train_loss 1,84; eval_loss per epoch 2,52 → 2,57 → 2,74 (overfit setelah epoch 1; checkpoint terbaik = epoch 1).
+GGUF Q4_K_M → Ollama `nekopara-chatv2` (`D:/nekopara_models/qwen2.5/chat_v2_2026-12-11/`).
+
+Heldout (35 butir, 8 karakter), prompt + persona sama:
+
+| Model | Set | tag_ok | emo_acc | len_ok | lang_leak | markup |
+|---|---|---|---|---|---|---|
+| qwen2.5:3b (tanpa training) | JA | 82,9 | 17,1 | 94,3 | 0 | 11,4 |
+| LoRA lama (dataset lama) | JA | 80,0 | 25,7 | 100 | 2,9 | 5,7 |
+| **LoRA chat v2** | JA | **100** | 22,9 | **100** | **0** | **0** |
+| qwen2.5:3b (tanpa training) | EN | 77,1 | 5,7 | 77,1 | 0 | 20,0 |
+| **LoRA chat v2** | EN | **100** | 17,1 | 88,6 | **0** | **0** |
+
+Penanda gaya (panggilan/kata ganti khas) muncul di 17/35 jawaban LoRA chat v2 — dekat dengan jawaban asli (14/35);
+model dasar memaksakannya di 32/35 karena prompt. emo_acc masih rendah dan n=35 terlalu kecil untuk membedakan model
+(selisih 1 butir = 2,9 poin). Langkah berikut yang masuk akal: EPOCHS=1–2, validation yang tidak didominasi Shigure,
+dan juri/pembaca manusia untuk kualitas persona.
+
 ## Definisi "siap training" (cek ini)
 
 Jalankan `python -m nekods ready` (dibuat di langkah A6). Siap kalau **semua** baris hijau:

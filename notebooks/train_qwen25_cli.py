@@ -134,10 +134,27 @@ else:
     model.save_pretrained(str(WORK / "lora_adapter"))
     tokenizer.save_pretrained(str(WORK / "lora_adapter"))
     log("LoRA disimpan")
+    # Hasil untuk di-download ada di /content/out: lora_adapter.zip (±110 MB), GGUF dipecah 400 MB + sha256.
+    # Jangan zip seluruh WORK: Unsloth menyimpan model gabungan 16-bit (±6 GB) sebelum konversi GGUF,
+    # dan download sebesar itu lewat proxy Colab gagal (502).
+    out = Path("/content/out")
+    shutil.rmtree(out, ignore_errors=True)
+    out.mkdir(parents=True)
+    shutil.make_archive(str(out / "lora_adapter"), "zip", str(WORK / "lora_adapter"))
     if GGUF:
         log("ekspor GGUF q4_k_m ...")
         model.save_pretrained_gguf(str(WORK / "gguf"), tokenizer, quantization_method="q4_k_m")
-        log("GGUF:", [p.name for p in (WORK / "gguf").glob("*.gguf")])
-    shutil.rmtree(WORK / "checkpoints", ignore_errors=True)
-    shutil.make_archive("/content/nekopara_qwen25_3b", "zip", root_dir=str(WORK))
-    log("ZIP siap: /content/nekopara_qwen25_3b.zip")
+        ggufs = sorted(WORK.rglob("*.gguf"))  # Unsloth menulis ke "<dir>_gguf/", bukan "<dir>/"
+        log("GGUF:", [str(p) for p in ggufs])
+        assert ggufs, "GGUF tidak ditemukan setelah ekspor"
+        import hashlib
+        h = hashlib.sha256()
+        with open(ggufs[0], "rb") as f:
+            for b in iter(lambda: f.read(1 << 24), b""):
+                h.update(b)
+        (out / "gguf.sha256").write_text(h.hexdigest())
+        subprocess.run(["split", "-b", "400M", "-d", str(ggufs[0]), str(out / "gguf.part")], check=True)
+        for mf in WORK.rglob("Modelfile"):
+            shutil.copy(mf, out / "Modelfile.unsloth")
+    shutil.copy(WORK / "training_meta.json", out / "training_meta.json")
+    log("siap di-download:", sorted(p.name for p in out.iterdir()))
