@@ -60,5 +60,16 @@ class ExportTest(unittest.TestCase):
         self.assertGreater(export.est_tokens("こんにちは"), export.est_tokens("hello"))
 
 
+class ReadyTest(unittest.TestCase):
+    def test_empty_dir_not_ready(self):
+        from nekods import ready
+        with tempfile.TemporaryDirectory() as d:
+            res = ready.check(Path(d))
+        self.assertEqual([r["n"] for r in res], list(range(1, 12)))
+        self.assertFalse(ready.is_ready(res))
+        self.assertIn("BELUM SIAP", ready.render(res))
+        self.assertTrue(ready.is_ready([{"ok": True, "optional": False}, {"ok": False, "optional": True}]))
+
+
 if __name__ == "__main__":
     unittest.main()
