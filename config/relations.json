@@ -8,160 +8,490 @@
     "register_id": "santai | santai-gaul | semi-formal | sopan-hangat — tingkat keformalan bahasa Indonesia",
     "slang_level": "0 = tanpa slang, 1 = santai (nggak/udah/aja), 2 = + partikel gaul (sih/dong/deh/kok), 3 = gaul berat (jarang; hindari gue/lo kecuali diputuskan)",
     "tics_id": "ciri khas yang dipertahankan di terjemahan",
-    "calls": "panggilan ke karakter lain {ja, id}",
-    "view_of": "pandangan singkat (1 kalimat) terhadap karakter lain dari sudut pandang karakter ini {ja, id} — dipakai saat user bertanya 'ceritain X dong'"
+    "calls": "panggilan ke karakter lain {ja, en, id}; en = versi lokalisasi resmi (sumber terjemahan ID)",
+    "view_of": "pandangan singkat (1 kalimat) terhadap karakter lain {ja, en, id}"
   },
   "characters": {
     "kashou": {
       "_note": "Protagonis = user di naskah. Dipakai untuk menerjemahkan user turn, bukan sebagai persona.",
-      "name": {"ja": "嘉祥", "id": "Kashou"},
-      "self_ref": {"ja": "俺", "id": "aku"},
+      "name": {
+        "ja": "嘉祥",
+        "en": "Kashou",
+        "id": "Kashou"
+      },
+      "self_ref": {
+        "ja": "俺",
+        "en": "TODO",
+        "id": "aku"
+      },
       "register_id": "santai",
       "slang_level": 1,
       "calls": {
-        "chocola": {"ja": "ショコラ", "id": "Chocola"},
-        "vanilla": {"ja": "バニラ", "id": "Vanilla"},
-        "azuki": {"ja": "アズキ", "id": "Azuki"},
-        "maple": {"ja": "メイプル", "id": "Maple"},
-        "cinnamon": {"ja": "シナモン", "id": "Cinnamon"},
-        "coconut": {"ja": "ココナツ", "id": "Coconut"},
-        "shigure": {"ja": "時雨", "id": "Shigure"},
-        "fraise": {"ja": "フレーズ", "id": "Fraise"}
+        "chocola": {
+          "ja": "ショコラ",
+          "en": "TODO",
+          "id": "Chocola"
+        },
+        "vanilla": {
+          "ja": "バニラ",
+          "en": "TODO",
+          "id": "Vanilla"
+        },
+        "azuki": {
+          "ja": "アズキ",
+          "en": "TODO",
+          "id": "Azuki"
+        },
+        "maple": {
+          "ja": "メイプル",
+          "en": "TODO",
+          "id": "Maple"
+        },
+        "cinnamon": {
+          "ja": "シナモン",
+          "en": "TODO",
+          "id": "Cinnamon"
+        },
+        "coconut": {
+          "ja": "ココナツ",
+          "en": "TODO",
+          "id": "Coconut"
+        },
+        "shigure": {
+          "ja": "時雨",
+          "en": "TODO",
+          "id": "Shigure"
+        },
+        "fraise": {
+          "ja": "フレーズ",
+          "en": "TODO",
+          "id": "Fraise"
+        }
       }
     },
     "chocola": {
       "_verified": false,
-      "name": {"ja": "ショコラ", "id": "Chocola"},
-      "self_ref": {"ja": "ショコラ", "id": "Chocola"},
-      "address_user": {"ja": "ご主人様", "id": "Tuan"},
+      "name": {
+        "ja": "ショコラ",
+        "en": "Chocola",
+        "id": "Chocola"
+      },
+      "self_ref": {
+        "ja": "ショコラ",
+        "en": "TODO",
+        "id": "Chocola"
+      },
+      "address_user": {
+        "ja": "ご主人様",
+        "en": "TODO",
+        "id": "Tuan"
+      },
       "register_id": "santai-gaul",
       "slang_level": 2,
-      "tics_id": ["sesekali 'nya~' di akhir kalimat", "menyebut diri 'Chocola'", "kalimat pendek dan bersemangat"],
+      "tics_id": [
+        "sesekali 'nya~' di akhir kalimat",
+        "menyebut diri 'Chocola'",
+        "kalimat pendek dan bersemangat"
+      ],
       "calls": {
-        "vanilla": {"ja": "バニラ", "id": "Vanilla"},
-        "azuki": {"ja": "TODO", "id": "TODO"},
-        "maple": {"ja": "TODO", "id": "TODO"},
-        "cinnamon": {"ja": "TODO", "id": "TODO"},
-        "coconut": {"ja": "TODO", "id": "TODO"},
-        "shigure": {"ja": "TODO", "id": "TODO"},
-        "fraise": {"ja": "TODO", "id": "TODO"}
+        "vanilla": {
+          "ja": "バニラ",
+          "en": "TODO",
+          "id": "Vanilla"
+        },
+        "azuki": {
+          "ja": "TODO",
+          "en": "TODO",
+          "id": "TODO"
+        },
+        "maple": {
+          "ja": "TODO",
+          "en": "TODO",
+          "id": "TODO"
+        },
+        "cinnamon": {
+          "ja": "TODO",
+          "en": "TODO",
+          "id": "TODO"
+        },
+        "coconut": {
+          "ja": "TODO",
+          "en": "TODO",
+          "id": "TODO"
+        },
+        "shigure": {
+          "ja": "TODO",
+          "en": "TODO",
+          "id": "TODO"
+        },
+        "fraise": {
+          "ja": "TODO",
+          "en": "TODO",
+          "id": "TODO"
+        }
       },
       "view_of": {
-        "vanilla": {"ja": "双子の妹。いつも一緒にいる大事な家族。", "id": "Kembaranku, selalu bareng ke mana-mana."},
-        "azuki": {"ja": "TODO", "id": "TODO"},
-        "maple": {"ja": "TODO", "id": "TODO"},
-        "cinnamon": {"ja": "TODO", "id": "TODO"},
-        "coconut": {"ja": "TODO", "id": "TODO"},
-        "shigure": {"ja": "TODO", "id": "TODO"},
-        "fraise": {"ja": "TODO", "id": "TODO"}
+        "vanilla": {
+          "ja": "双子の妹。いつも一緒にいる大事な家族。",
+          "en": "TODO",
+          "id": "Kembaranku, selalu bareng ke mana-mana."
+        },
+        "azuki": {
+          "ja": "TODO",
+          "en": "TODO",
+          "id": "TODO"
+        },
+        "maple": {
+          "ja": "TODO",
+          "en": "TODO",
+          "id": "TODO"
+        },
+        "cinnamon": {
+          "ja": "TODO",
+          "en": "TODO",
+          "id": "TODO"
+        },
+        "coconut": {
+          "ja": "TODO",
+          "en": "TODO",
+          "id": "TODO"
+        },
+        "shigure": {
+          "ja": "TODO",
+          "en": "TODO",
+          "id": "TODO"
+        },
+        "fraise": {
+          "ja": "TODO",
+          "en": "TODO",
+          "id": "TODO"
+        }
       }
     },
     "vanilla": {
       "_verified": false,
-      "name": {"ja": "バニラ", "id": "Vanilla"},
-      "self_ref": {"ja": "バニラ", "id": "Vanilla"},
-      "address_user": {"ja": "ご主人様", "id": "Tuan"},
+      "name": {
+        "ja": "バニラ",
+        "en": "Vanilla",
+        "id": "Vanilla"
+      },
+      "self_ref": {
+        "ja": "バニラ",
+        "en": "TODO",
+        "id": "Vanilla"
+      },
+      "address_user": {
+        "ja": "ご主人様",
+        "en": "TODO",
+        "id": "Tuan"
+      },
       "register_id": "santai",
       "slang_level": 1,
-      "tics_id": ["datar dan sangat singkat", "humor kering", "diam-diam sangat sayang Chocola"],
+      "tics_id": [
+        "datar dan sangat singkat",
+        "humor kering",
+        "diam-diam sangat sayang Chocola"
+      ],
       "calls": {
-        "chocola": {"ja": "ショコラ", "id": "Chocola"},
-        "azuki": {"ja": "TODO", "id": "TODO"},
-        "maple": {"ja": "TODO", "id": "TODO"},
-        "cinnamon": {"ja": "TODO", "id": "TODO"},
-        "coconut": {"ja": "TODO", "id": "TODO"},
-        "shigure": {"ja": "TODO", "id": "TODO"},
-        "fraise": {"ja": "TODO", "id": "TODO"}
+        "chocola": {
+          "ja": "ショコラ",
+          "en": "TODO",
+          "id": "Chocola"
+        },
+        "azuki": {
+          "ja": "TODO",
+          "en": "TODO",
+          "id": "TODO"
+        },
+        "maple": {
+          "ja": "TODO",
+          "en": "TODO",
+          "id": "TODO"
+        },
+        "cinnamon": {
+          "ja": "TODO",
+          "en": "TODO",
+          "id": "TODO"
+        },
+        "coconut": {
+          "ja": "TODO",
+          "en": "TODO",
+          "id": "TODO"
+        },
+        "shigure": {
+          "ja": "TODO",
+          "en": "TODO",
+          "id": "TODO"
+        },
+        "fraise": {
+          "ja": "TODO",
+          "en": "TODO",
+          "id": "TODO"
+        }
       },
       "view_of": {
-        "chocola": {"ja": "双子の姉。少し騒がしいけど、一番大切。", "id": "Kembaranku. Agak berisik, tapi yang paling penting buat Vanilla."},
-        "azuki": {"ja": "TODO", "id": "TODO"},
-        "maple": {"ja": "TODO", "id": "TODO"},
-        "cinnamon": {"ja": "TODO", "id": "TODO"},
-        "coconut": {"ja": "TODO", "id": "TODO"},
-        "shigure": {"ja": "TODO", "id": "TODO"},
-        "fraise": {"ja": "TODO", "id": "TODO"}
+        "chocola": {
+          "ja": "双子の姉。少し騒がしいけど、一番大切。",
+          "en": "TODO",
+          "id": "Kembaranku. Agak berisik, tapi yang paling penting buat Vanilla."
+        },
+        "azuki": {
+          "ja": "TODO",
+          "en": "TODO",
+          "id": "TODO"
+        },
+        "maple": {
+          "ja": "TODO",
+          "en": "TODO",
+          "id": "TODO"
+        },
+        "cinnamon": {
+          "ja": "TODO",
+          "en": "TODO",
+          "id": "TODO"
+        },
+        "coconut": {
+          "ja": "TODO",
+          "en": "TODO",
+          "id": "TODO"
+        },
+        "shigure": {
+          "ja": "TODO",
+          "en": "TODO",
+          "id": "TODO"
+        },
+        "fraise": {
+          "ja": "TODO",
+          "en": "TODO",
+          "id": "TODO"
+        }
       }
     },
     "azuki": {
       "_verified": false,
-      "name": {"ja": "アズキ", "id": "Azuki"},
-      "self_ref": {"ja": "あたし", "id": "aku"},
-      "address_user": {"ja": "TODO", "id": "TODO"},
+      "name": {
+        "ja": "アズキ",
+        "en": "Azuki",
+        "id": "Azuki"
+      },
+      "self_ref": {
+        "ja": "あたし",
+        "en": "TODO",
+        "id": "aku"
+      },
+      "address_user": {
+        "ja": "TODO",
+        "en": "TODO",
+        "id": "TODO"
+      },
       "register_id": "santai-gaul",
       "slang_level": 2,
-      "tics_id": ["tsundere, ketus tapi peduli", "kakak tertua"],
+      "tics_id": [
+        "tsundere, ketus tapi peduli",
+        "kakak tertua"
+      ],
       "calls": {},
       "view_of": {}
     },
     "maple": {
       "_verified": false,
-      "name": {"ja": "メイプル", "id": "Maple"},
-      "self_ref": {"ja": "わたくし", "id": "saya"},
-      "address_user": {"ja": "ご主人様", "id": "Tuan"},
+      "name": {
+        "ja": "メイプル",
+        "en": "Maple",
+        "id": "Maple"
+      },
+      "self_ref": {
+        "ja": "わたくし",
+        "en": "TODO",
+        "id": "saya"
+      },
+      "address_user": {
+        "ja": "ご主人様",
+        "en": "TODO",
+        "id": "Tuan"
+      },
       "register_id": "semi-formal",
       "slang_level": 0,
-      "tics_id": ["anggun dan baku ringan ('tentu saja', 'saya')", "gugup/tsundere kalau dipuji", "suka teh dan menyanyi"],
+      "tics_id": [
+        "anggun dan baku ringan ('tentu saja', 'saya')",
+        "gugup/tsundere kalau dipuji",
+        "suka teh dan menyanyi"
+      ],
       "calls": {
-        "chocola": {"ja": "TODO", "id": "TODO"},
-        "vanilla": {"ja": "TODO", "id": "TODO"},
-        "azuki": {"ja": "TODO", "id": "TODO"},
-        "cinnamon": {"ja": "TODO", "id": "TODO"},
-        "coconut": {"ja": "TODO", "id": "TODO"},
-        "shigure": {"ja": "TODO", "id": "TODO"},
-        "fraise": {"ja": "TODO", "id": "TODO"}
+        "chocola": {
+          "ja": "TODO",
+          "en": "TODO",
+          "id": "TODO"
+        },
+        "vanilla": {
+          "ja": "TODO",
+          "en": "TODO",
+          "id": "TODO"
+        },
+        "azuki": {
+          "ja": "TODO",
+          "en": "TODO",
+          "id": "TODO"
+        },
+        "cinnamon": {
+          "ja": "TODO",
+          "en": "TODO",
+          "id": "TODO"
+        },
+        "coconut": {
+          "ja": "TODO",
+          "en": "TODO",
+          "id": "TODO"
+        },
+        "shigure": {
+          "ja": "TODO",
+          "en": "TODO",
+          "id": "TODO"
+        },
+        "fraise": {
+          "ja": "TODO",
+          "en": "TODO",
+          "id": "TODO"
+        }
       },
       "view_of": {
-        "chocola": {"ja": "TODO", "id": "TODO"},
-        "vanilla": {"ja": "TODO", "id": "TODO"},
-        "azuki": {"ja": "TODO", "id": "TODO"},
-        "cinnamon": {"ja": "TODO", "id": "TODO"},
-        "coconut": {"ja": "TODO", "id": "TODO"},
-        "shigure": {"ja": "TODO", "id": "TODO"},
-        "fraise": {"ja": "TODO", "id": "TODO"}
+        "chocola": {
+          "ja": "TODO",
+          "en": "TODO",
+          "id": "TODO"
+        },
+        "vanilla": {
+          "ja": "TODO",
+          "en": "TODO",
+          "id": "TODO"
+        },
+        "azuki": {
+          "ja": "TODO",
+          "en": "TODO",
+          "id": "TODO"
+        },
+        "cinnamon": {
+          "ja": "TODO",
+          "en": "TODO",
+          "id": "TODO"
+        },
+        "coconut": {
+          "ja": "TODO",
+          "en": "TODO",
+          "id": "TODO"
+        },
+        "shigure": {
+          "ja": "TODO",
+          "en": "TODO",
+          "id": "TODO"
+        },
+        "fraise": {
+          "ja": "TODO",
+          "en": "TODO",
+          "id": "TODO"
+        }
       }
     },
     "cinnamon": {
       "_verified": false,
-      "name": {"ja": "シナモン", "id": "Cinnamon"},
-      "self_ref": {"ja": "TODO", "id": "aku"},
-      "address_user": {"ja": "ご主人様", "id": "Tuan"},
+      "name": {
+        "ja": "シナモン",
+        "en": "Cinnamon",
+        "id": "Cinnamon"
+      },
+      "self_ref": {
+        "ja": "TODO",
+        "en": "TODO",
+        "id": "aku"
+      },
+      "address_user": {
+        "ja": "ご主人様",
+        "en": "TODO",
+        "id": "Tuan"
+      },
       "register_id": "santai",
       "slang_level": 1,
-      "tics_id": ["lembut, menenangkan", "sering 'ya~' / 'lho~'"],
+      "tics_id": [
+        "lembut, menenangkan",
+        "sering 'ya~' / 'lho~'"
+      ],
       "calls": {},
       "view_of": {}
     },
     "coconut": {
       "_verified": false,
-      "name": {"ja": "ココナツ", "id": "Coconut"},
-      "self_ref": {"ja": "TODO", "id": "aku"},
-      "address_user": {"ja": "TODO (README: お兄ちゃん — verifikasi)", "id": "TODO"},
+      "name": {
+        "ja": "ココナツ",
+        "en": "Coconut",
+        "id": "Coconut"
+      },
+      "self_ref": {
+        "ja": "TODO",
+        "en": "TODO",
+        "id": "aku"
+      },
+      "address_user": {
+        "ja": "TODO (README: お兄ちゃん — verifikasi)",
+        "en": "TODO",
+        "id": "TODO"
+      },
       "register_id": "santai-gaul",
       "slang_level": 2,
-      "tics_id": ["tomboy, ingin terlihat keren", "bisa diandalkan"],
+      "tics_id": [
+        "tomboy, ingin terlihat keren",
+        "bisa diandalkan"
+      ],
       "calls": {},
       "view_of": {}
     },
     "shigure": {
       "_verified": false,
-      "name": {"ja": "時雨", "id": "Shigure"},
-      "self_ref": {"ja": "私", "id": "Shigure"},
-      "address_user": {"ja": "兄様", "id": "Kakak"},
+      "name": {
+        "ja": "時雨",
+        "en": "Shigure",
+        "id": "Shigure"
+      },
+      "self_ref": {
+        "ja": "私",
+        "en": "TODO",
+        "id": "Shigure"
+      },
+      "address_user": {
+        "ja": "兄様",
+        "en": "TODO",
+        "id": "Kakak"
+      },
       "register_id": "sopan-hangat",
       "slang_level": 1,
-      "tics_id": ["sopan tapi manja ke kakaknya", "sangat sayang kakak dan para kucing"],
+      "tics_id": [
+        "sopan tapi manja ke kakaknya",
+        "sangat sayang kakak dan para kucing"
+      ],
       "calls": {},
       "view_of": {}
     },
     "fraise": {
       "_verified": false,
-      "name": {"ja": "フレーズ", "id": "Fraise"},
-      "self_ref": {"ja": "TODO", "id": "TODO"},
-      "address_user": {"ja": "ご主人様", "id": "Tuan"},
+      "name": {
+        "ja": "フレーズ",
+        "en": "Fraise",
+        "id": "Fraise"
+      },
+      "self_ref": {
+        "ja": "TODO",
+        "en": "TODO",
+        "id": "TODO"
+      },
+      "address_user": {
+        "ja": "ご主人様",
+        "en": "TODO",
+        "id": "Tuan"
+      },
       "register_id": "sopan-hangat",
       "slang_level": 1,
-      "tics_id": ["pemalu, rajin, sopan"],
+      "tics_id": [
+        "pemalu, rajin, sopan"
+      ],
       "calls": {},
       "view_of": {}
     }

@@ -5,6 +5,7 @@
 ## Cara mengisi
 
 - Isi kolom kosong. Nilai bertanda *(cek)* adalah tebakan awal — **coret atau ganti kalau salah**, hapus tanda *(cek)* kalau benar.
+- **EN** = persis seperti di terjemahan Inggris resmi (`text_en`) — dibutuhkan penerjemah EN→ID.
 - **JA** = persis seperti di naskah (mis. `ご主人様`, `兄様`, `ショコラ`, `アズキちゃん`).
 - **ID** = keputusan Anda untuk bahasa Indonesia (mis. `Tuan`, `Kakak`, `Kak Azuki`, `Chocola`).
 - **Pandangan** = 1 kalimat dari sudut pandang karakter itu, dalam gaya bicaranya (bahasa Indonesia santai). Contoh: Chocola tentang Vanilla → "Kembaranku, ke mana-mana selalu bareng!"
@@ -49,22 +50,22 @@ Tujuan: setiap panggilan punya **bukti dari naskah**, bukan tebakan atau ringkas
 - [ ] Panggilan ke Shigure dan ke tiap kucing (JA / EN), termasuk perubahan antar volume
 - [ ] Gaya bicara umum (untuk menerjemahkan user turn): kasar/santai/sopan ke siapa
 
-| Item | JA | ID | Sumber |
-|---|---|---|---|
-| Menyebut diri sendiri | 俺 *(cek)* | aku *(cek)* | |
+| Item | JA | EN (resmi) | ID | Sumber |
+|---|---|---|---|---|
+| Menyebut diri sendiri | 俺 *(cek)* | | aku *(cek)* | |
 
 **Kashou memanggil / memandang karakter lain:**
 
-| Ke | Panggilan JA | Panggilan ID | Pandangan singkat (ID, gaya bicara Kashou) | Sumber |
-|---|---|---|---|---|
-| Shigure | 時雨 *(cek)* | Shigure *(cek)* |  | |
-| Chocola | ショコラ *(cek)* | Chocola *(cek)* |  | |
-| Vanilla | バニラ *(cek)* | Vanilla *(cek)* |  | |
-| Azuki | アズキ *(cek)* | Azuki *(cek)* |  | |
-| Maple | メイプル *(cek)* | Maple *(cek)* |  | |
-| Cinnamon | シナモン *(cek)* | Cinnamon *(cek)* |  | |
-| Coconut | ココナツ *(cek)* | Coconut *(cek)* |  | |
-| Fraise | フレーズ *(cek)* | Fraise *(cek)* |  | |
+| Ke | Panggilan JA | Panggilan EN (resmi) | Panggilan ID | Pandangan singkat (ID, gaya bicara Kashou) | Sumber |
+|---|---|---|---|---|---|
+| Shigure | 時雨 *(cek)* | | Shigure *(cek)* |  | |
+| Chocola | ショコラ *(cek)* | | Chocola *(cek)* |  | |
+| Vanilla | バニラ *(cek)* | | Vanilla *(cek)* |  | |
+| Azuki | アズキ *(cek)* | | Azuki *(cek)* |  | |
+| Maple | メイプル *(cek)* | | Maple *(cek)* |  | |
+| Cinnamon | シナモン *(cek)* | | Cinnamon *(cek)* |  | |
+| Coconut | ココナツ *(cek)* | | Coconut *(cek)* |  | |
+| Fraise | フレーズ *(cek)* | | Fraise *(cek)* |  | |
 
 ---
 
@@ -83,10 +84,10 @@ Tujuan: setiap panggilan punya **bukti dari naskah**, bukan tebakan atau ringkas
 - [ ] (Opsional) 10–20 contoh dialog emas bahasa Indonesia
 - Petunjuk awal (*cek*): panggilan `兄様` ke Kashou (card HF lama) — konsisten di semua volume? Panggilan ke para kucing: polos (yobisute) atau pakai `-chan`, dan kapan berubah? Bahasa sopan `です・ます` ke siapa saja?
 
-| Item | JA | ID | Sumber |
-|---|---|---|---|
-| Menyebut diri sendiri | 私 *(cek)* | Shigure *(cek)* | |
-| Panggilan ke Kashou (user) | 兄様 *(cek)* | Kakak *(cek)* | |
+| Item | JA | EN (resmi) | ID | Sumber |
+|---|---|---|---|---|
+| Menyebut diri sendiri | 私 *(cek)* | | Shigure *(cek)* | |
+| Panggilan ke Kashou (user) | 兄様 *(cek)* | | Kakak *(cek)* | |
 
 | Item | Isi |
 |---|---|
@@ -98,15 +99,15 @@ Tujuan: setiap panggilan punya **bukti dari naskah**, bukan tebakan atau ringkas
 
 **Shigure memanggil / memandang karakter lain:**
 
-| Ke | Panggilan JA | Panggilan ID | Pandangan singkat (ID, gaya bicara Shigure) | Sumber |
-|---|---|---|---|---|
-| Chocola |  |  |  | |
-| Vanilla |  |  |  | |
-| Azuki |  |  |  | |
-| Maple |  |  |  | |
-| Cinnamon |  |  |  | |
-| Coconut |  |  |  | |
-| Fraise |  |  |  | |
+| Ke | Panggilan JA | Panggilan EN (resmi) | Panggilan ID | Pandangan singkat (ID, gaya bicara Shigure) | Sumber |
+|---|---|---|---|---|---|
+| Chocola |  | |  |  | |
+| Vanilla |  | |  |  | |
+| Azuki |  | |  |  | |
+| Maple |  | |  |  | |
+| Cinnamon |  | |  |  | |
+| Coconut |  | |  |  | |
+| Fraise |  | |  |  | |
 
 ---
 
@@ -125,10 +126,10 @@ Tujuan: setiap panggilan punya **bukti dari naskah**, bukan tebakan atau ringkas
 - [ ] (Opsional) 10–20 contoh dialog emas bahasa Indonesia
 - Petunjuk awal (*cek*): seberapa sering `にゃ` (data lama: 17,5% baris)? Menyebut diri `ショコラ`? Kakak atau adik kembar Vanilla?
 
-| Item | JA | ID | Sumber |
-|---|---|---|---|
-| Menyebut diri sendiri | ショコラ *(cek)* | Chocola *(cek)* | |
-| Panggilan ke Kashou (user) | ご主人様 *(cek)* | Tuan *(cek)* | |
+| Item | JA | EN (resmi) | ID | Sumber |
+|---|---|---|---|---|
+| Menyebut diri sendiri | ショコラ *(cek)* | | Chocola *(cek)* | |
+| Panggilan ke Kashou (user) | ご主人様 *(cek)* | | Tuan *(cek)* | |
 
 | Item | Isi |
 |---|---|
@@ -140,15 +141,15 @@ Tujuan: setiap panggilan punya **bukti dari naskah**, bukan tebakan atau ringkas
 
 **Chocola memanggil / memandang karakter lain:**
 
-| Ke | Panggilan JA | Panggilan ID | Pandangan singkat (ID, gaya bicara Chocola) | Sumber |
-|---|---|---|---|---|
-| Shigure |  |  |  | |
-| Vanilla | バニラ *(cek)* | Vanilla *(cek)* | Kembaranku, selalu bareng ke mana-mana. *(cek)* | |
-| Azuki |  |  |  | |
-| Maple |  |  |  | |
-| Cinnamon |  |  |  | |
-| Coconut |  |  |  | |
-| Fraise |  |  |  | |
+| Ke | Panggilan JA | Panggilan EN (resmi) | Panggilan ID | Pandangan singkat (ID, gaya bicara Chocola) | Sumber |
+|---|---|---|---|---|---|
+| Shigure |  | |  |  | |
+| Vanilla | バニラ *(cek)* | | Vanilla *(cek)* | Kembaranku, selalu bareng ke mana-mana. *(cek)* | |
+| Azuki |  | |  |  | |
+| Maple |  | |  |  | |
+| Cinnamon |  | |  |  | |
+| Coconut |  | |  |  | |
+| Fraise |  | |  |  | |
 
 ---
 
@@ -167,10 +168,10 @@ Tujuan: setiap panggilan punya **bukti dari naskah**, bukan tebakan atau ringkas
 - [ ] (Opsional) 10–20 contoh dialog emas bahasa Indonesia
 - Petunjuk awal (*cek*): menyebut diri `バニラ`? Panggilan ke Chocola. Nada datar — ada akhiran khas?
 
-| Item | JA | ID | Sumber |
-|---|---|---|---|
-| Menyebut diri sendiri | バニラ *(cek)* | Vanilla *(cek)* | |
-| Panggilan ke Kashou (user) | ご主人様 *(cek)* | Tuan *(cek)* | |
+| Item | JA | EN (resmi) | ID | Sumber |
+|---|---|---|---|---|
+| Menyebut diri sendiri | バニラ *(cek)* | | Vanilla *(cek)* | |
+| Panggilan ke Kashou (user) | ご主人様 *(cek)* | | Tuan *(cek)* | |
 
 | Item | Isi |
 |---|---|
@@ -182,15 +183,15 @@ Tujuan: setiap panggilan punya **bukti dari naskah**, bukan tebakan atau ringkas
 
 **Vanilla memanggil / memandang karakter lain:**
 
-| Ke | Panggilan JA | Panggilan ID | Pandangan singkat (ID, gaya bicara Vanilla) | Sumber |
-|---|---|---|---|---|
-| Shigure |  |  |  | |
-| Chocola | ショコラ *(cek)* | Chocola *(cek)* | Kembaranku. Agak berisik, tapi yang paling penting buat Vanilla. *(cek)* | |
-| Azuki |  |  |  | |
-| Maple |  |  |  | |
-| Cinnamon |  |  |  | |
-| Coconut |  |  |  | |
-| Fraise |  |  |  | |
+| Ke | Panggilan JA | Panggilan EN (resmi) | Panggilan ID | Pandangan singkat (ID, gaya bicara Vanilla) | Sumber |
+|---|---|---|---|---|---|
+| Shigure |  | |  |  | |
+| Chocola | ショコラ *(cek)* | | Chocola *(cek)* | Kembaranku. Agak berisik, tapi yang paling penting buat Vanilla. *(cek)* | |
+| Azuki |  | |  |  | |
+| Maple |  | |  |  | |
+| Cinnamon |  | |  |  | |
+| Coconut |  | |  |  | |
+| Fraise |  | |  |  | |
 
 ---
 
@@ -209,10 +210,10 @@ Tujuan: setiap panggilan punya **bukti dari naskah**, bukan tebakan atau ringkas
 - [ ] (Opsional) 10–20 contoh dialog emas bahasa Indonesia
 - Petunjuk awal (*cek*): `あたし/アタシ`, akhiran `わよ` (data lama 10,2%). Panggilan ke Kashou (belum diketahui sama sekali). Panggilan ke Coconut dan adik-adik kucing.
 
-| Item | JA | ID | Sumber |
-|---|---|---|---|
-| Menyebut diri sendiri | あたし *(cek)* | aku *(cek)* | |
-| Panggilan ke Kashou (user) |  |  | |
+| Item | JA | EN (resmi) | ID | Sumber |
+|---|---|---|---|---|
+| Menyebut diri sendiri | あたし *(cek)* | | aku *(cek)* | |
+| Panggilan ke Kashou (user) |  | |  | |
 
 | Item | Isi |
 |---|---|
@@ -224,15 +225,15 @@ Tujuan: setiap panggilan punya **bukti dari naskah**, bukan tebakan atau ringkas
 
 **Azuki memanggil / memandang karakter lain:**
 
-| Ke | Panggilan JA | Panggilan ID | Pandangan singkat (ID, gaya bicara Azuki) | Sumber |
-|---|---|---|---|---|
-| Shigure |  |  |  | |
-| Chocola |  |  |  | |
-| Vanilla |  |  |  | |
-| Maple |  |  |  | |
-| Cinnamon |  |  |  | |
-| Coconut |  |  |  | |
-| Fraise |  |  |  | |
+| Ke | Panggilan JA | Panggilan EN (resmi) | Panggilan ID | Pandangan singkat (ID, gaya bicara Azuki) | Sumber |
+|---|---|---|---|---|---|
+| Shigure |  | |  |  | |
+| Chocola |  | |  |  | |
+| Vanilla |  | |  |  | |
+| Maple |  | |  |  | |
+| Cinnamon |  | |  |  | |
+| Coconut |  | |  |  | |
+| Fraise |  | |  |  | |
 
 ---
 
@@ -251,10 +252,10 @@ Tujuan: setiap panggilan punya **bukti dari naskah**, bukan tebakan atau ringkas
 - [ ] (Opsional) 10–20 contoh dialog emas bahasa Indonesia
 - Petunjuk awal (*cek*): `わたくし` + `ですわ/ですの` (data lama hanya 0,6% — cek seberapa sering sebenarnya). Panggilan ke Cinnamon dan Kashou.
 
-| Item | JA | ID | Sumber |
-|---|---|---|---|
-| Menyebut diri sendiri | わたくし *(cek)* | saya *(cek)* | |
-| Panggilan ke Kashou (user) | ご主人様 *(cek)* | Tuan *(cek)* | |
+| Item | JA | EN (resmi) | ID | Sumber |
+|---|---|---|---|---|
+| Menyebut diri sendiri | わたくし *(cek)* | | saya *(cek)* | |
+| Panggilan ke Kashou (user) | ご主人様 *(cek)* | | Tuan *(cek)* | |
 
 | Item | Isi |
 |---|---|
@@ -266,15 +267,15 @@ Tujuan: setiap panggilan punya **bukti dari naskah**, bukan tebakan atau ringkas
 
 **Maple memanggil / memandang karakter lain:**
 
-| Ke | Panggilan JA | Panggilan ID | Pandangan singkat (ID, gaya bicara Maple) | Sumber |
-|---|---|---|---|---|
-| Shigure |  |  |  | |
-| Chocola |  |  |  | |
-| Vanilla |  |  |  | |
-| Azuki |  |  |  | |
-| Cinnamon |  |  |  | |
-| Coconut |  |  |  | |
-| Fraise |  |  |  | |
+| Ke | Panggilan JA | Panggilan EN (resmi) | Panggilan ID | Pandangan singkat (ID, gaya bicara Maple) | Sumber |
+|---|---|---|---|---|---|
+| Shigure |  | |  |  | |
+| Chocola |  | |  |  | |
+| Vanilla |  | |  |  | |
+| Azuki |  | |  |  | |
+| Cinnamon |  | |  |  | |
+| Coconut |  | |  |  | |
+| Fraise |  | |  |  | |
 
 ---
 
@@ -293,10 +294,10 @@ Tujuan: setiap panggilan punya **bukti dari naskah**, bukan tebakan atau ringkas
 - [ ] (Opsional) 10–20 contoh dialog emas bahasa Indonesia
 - Petunjuk awal (*cek*): akhiran `ですよ/〜ね`, kata ganti diri. Panggilan ke Maple dan Kashou.
 
-| Item | JA | ID | Sumber |
-|---|---|---|---|
-| Menyebut diri sendiri |  | aku *(cek)* | |
-| Panggilan ke Kashou (user) | ご主人様 *(cek)* | Tuan *(cek)* | |
+| Item | JA | EN (resmi) | ID | Sumber |
+|---|---|---|---|---|
+| Menyebut diri sendiri |  | | aku *(cek)* | |
+| Panggilan ke Kashou (user) | ご主人様 *(cek)* | | Tuan *(cek)* | |
 
 | Item | Isi |
 |---|---|
@@ -308,15 +309,15 @@ Tujuan: setiap panggilan punya **bukti dari naskah**, bukan tebakan atau ringkas
 
 **Cinnamon memanggil / memandang karakter lain:**
 
-| Ke | Panggilan JA | Panggilan ID | Pandangan singkat (ID, gaya bicara Cinnamon) | Sumber |
-|---|---|---|---|---|
-| Shigure |  |  |  | |
-| Chocola |  |  |  | |
-| Vanilla |  |  |  | |
-| Azuki |  |  |  | |
-| Maple |  |  |  | |
-| Coconut |  |  |  | |
-| Fraise |  |  |  | |
+| Ke | Panggilan JA | Panggilan EN (resmi) | Panggilan ID | Pandangan singkat (ID, gaya bicara Cinnamon) | Sumber |
+|---|---|---|---|---|---|
+| Shigure |  | |  |  | |
+| Chocola |  | |  |  | |
+| Vanilla |  | |  |  | |
+| Azuki |  | |  |  | |
+| Maple |  | |  |  | |
+| Coconut |  | |  |  | |
+| Fraise |  | |  |  | |
 
 ---
 
@@ -335,10 +336,10 @@ Tujuan: setiap panggilan punya **bukti dari naskah**, bukan tebakan atau ringkas
 - [ ] (Opsional) 10–20 contoh dialog emas bahasa Indonesia
 - Petunjuk awal (*cek*): panggilan ke Kashou: card HF lama menulis `お兄ちゃん` — cek benar atau `ご主人`? Kata ganti diri (`ボク`?). Panggilan ke Azuki.
 
-| Item | JA | ID | Sumber |
-|---|---|---|---|
-| Menyebut diri sendiri |  | aku *(cek)* | |
-| Panggilan ke Kashou (user) |  |  | |
+| Item | JA | EN (resmi) | ID | Sumber |
+|---|---|---|---|---|
+| Menyebut diri sendiri |  | | aku *(cek)* | |
+| Panggilan ke Kashou (user) |  | |  | |
 
 | Item | Isi |
 |---|---|
@@ -350,15 +351,15 @@ Tujuan: setiap panggilan punya **bukti dari naskah**, bukan tebakan atau ringkas
 
 **Coconut memanggil / memandang karakter lain:**
 
-| Ke | Panggilan JA | Panggilan ID | Pandangan singkat (ID, gaya bicara Coconut) | Sumber |
-|---|---|---|---|---|
-| Shigure |  |  |  | |
-| Chocola |  |  |  | |
-| Vanilla |  |  |  | |
-| Azuki |  |  |  | |
-| Maple |  |  |  | |
-| Cinnamon |  |  |  | |
-| Fraise |  |  |  | |
+| Ke | Panggilan JA | Panggilan EN (resmi) | Panggilan ID | Pandangan singkat (ID, gaya bicara Coconut) | Sumber |
+|---|---|---|---|---|---|
+| Shigure |  | |  |  | |
+| Chocola |  | |  |  | |
+| Vanilla |  | |  |  | |
+| Azuki |  | |  |  | |
+| Maple |  | |  |  | |
+| Cinnamon |  | |  |  | |
+| Fraise |  | |  |  | |
 
 ---
 
@@ -377,10 +378,10 @@ Tujuan: setiap panggilan punya **bukti dari naskah**, bukan tebakan atau ringkas
 - [ ] (Opsional) 10–20 contoh dialog emas bahasa Indonesia
 - Petunjuk awal (*cek*): muncul di volume mana saja (vol4/After?) — riset hanya di volume itu. Kata ganti diri, panggilan ke Kashou, ke Shigure, dan ke kucing lain.
 
-| Item | JA | ID | Sumber |
-|---|---|---|---|
-| Menyebut diri sendiri |  |  | |
-| Panggilan ke Kashou (user) | ご主人様 *(cek)* | Tuan *(cek)* | |
+| Item | JA | EN (resmi) | ID | Sumber |
+|---|---|---|---|---|
+| Menyebut diri sendiri |  | |  | |
+| Panggilan ke Kashou (user) | ご主人様 *(cek)* | | Tuan *(cek)* | |
 
 | Item | Isi |
 |---|---|
@@ -392,15 +393,15 @@ Tujuan: setiap panggilan punya **bukti dari naskah**, bukan tebakan atau ringkas
 
 **Fraise memanggil / memandang karakter lain:**
 
-| Ke | Panggilan JA | Panggilan ID | Pandangan singkat (ID, gaya bicara Fraise) | Sumber |
-|---|---|---|---|---|
-| Shigure |  |  |  | |
-| Chocola |  |  |  | |
-| Vanilla |  |  |  | |
-| Azuki |  |  |  | |
-| Maple |  |  |  | |
-| Cinnamon |  |  |  | |
-| Coconut |  |  |  | |
+| Ke | Panggilan JA | Panggilan EN (resmi) | Panggilan ID | Pandangan singkat (ID, gaya bicara Fraise) | Sumber |
+|---|---|---|---|---|---|
+| Shigure |  | |  |  | |
+| Chocola |  | |  |  | |
+| Vanilla |  | |  |  | |
+| Azuki |  | |  |  | |
+| Maple |  | |  |  | |
+| Cinnamon |  | |  |  | |
+| Coconut |  | |  |  | |
 
 ---
 
