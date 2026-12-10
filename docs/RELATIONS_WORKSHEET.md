@@ -43,6 +43,12 @@ Tujuan: setiap panggilan punya **bukti dari naskah**, bukan tebakan atau ringkas
 
 ## Kashou (嘉祥) — protagonis / user
 
+**TODO riset Kashou:**
+
+- [ ] Kata ganti diri (`俺`?) + EN → padanan ID (`aku`?)
+- [ ] Panggilan ke Shigure dan ke tiap kucing (JA / EN), termasuk perubahan antar volume
+- [ ] Gaya bicara umum (untuk menerjemahkan user turn): kasar/santai/sopan ke siapa
+
 | Item | JA | ID | Sumber |
 |---|---|---|---|
 | Menyebut diri sendiri | 俺 *(cek)* | aku *(cek)* | |
@@ -63,6 +69,19 @@ Tujuan: setiap panggilan punya **bukti dari naskah**, bukan tebakan atau ringkas
 ---
 
 ## Shigure (時雨) — adik Kashou
+
+**TODO riset Shigure:**
+
+- [ ] Kata ganti diri (JA) + versi EN resmi → pilih padanan ID
+- [ ] Panggilan ke Kashou (JA / EN) → pilih padanan ID
+- [ ] Panggilan ke tiap karakter: Chocola, Vanilla, Azuki, Maple, Cinnamon, Coconut, Fraise (JA / EN), termasuk akhiran `-chan/-san/様`
+- [ ] Variasi situasional (marah, manja, bercanda, di depan tamu) dan perubahan antar volume
+- [ ] Akhiran / kebiasaan bicara khas + seberapa sering muncul
+- [ ] Sifat 3–5 kata + hal yang disukai / tidak disukai
+- [ ] Pandangan singkat ke tiap karakter lain (1 kalimat, gaya bicara Shigure), dengan adegan pendukung
+- [ ] 2–3 baris contoh asli + lokasi adegan sebagai sumber
+- [ ] (Opsional) 10–20 contoh dialog emas bahasa Indonesia
+- Petunjuk awal (*cek*): panggilan `兄様` ke Kashou (card HF lama) — konsisten di semua volume? Panggilan ke para kucing: polos (yobisute) atau pakai `-chan`, dan kapan berubah? Bahasa sopan `です・ます` ke siapa saja?
 
 | Item | JA | ID | Sumber |
 |---|---|---|---|
@@ -93,6 +112,19 @@ Tujuan: setiap panggilan punya **bukti dari naskah**, bukan tebakan atau ringkas
 
 ## Chocola
 
+**TODO riset Chocola:**
+
+- [ ] Kata ganti diri (JA) + versi EN resmi → pilih padanan ID
+- [ ] Panggilan ke Kashou (JA / EN) → pilih padanan ID
+- [ ] Panggilan ke tiap karakter: Shigure, Vanilla, Azuki, Maple, Cinnamon, Coconut, Fraise (JA / EN), termasuk akhiran `-chan/-san/様`
+- [ ] Variasi situasional (marah, manja, bercanda, di depan tamu) dan perubahan antar volume
+- [ ] Akhiran / kebiasaan bicara khas + seberapa sering muncul
+- [ ] Sifat 3–5 kata + hal yang disukai / tidak disukai
+- [ ] Pandangan singkat ke tiap karakter lain (1 kalimat, gaya bicara Chocola), dengan adegan pendukung
+- [ ] 2–3 baris contoh asli + lokasi adegan sebagai sumber
+- [ ] (Opsional) 10–20 contoh dialog emas bahasa Indonesia
+- Petunjuk awal (*cek*): seberapa sering `にゃ` (data lama: 17,5% baris)? Menyebut diri `ショコラ`? Kakak atau adik kembar Vanilla?
+
 | Item | JA | ID | Sumber |
 |---|---|---|---|
 | Menyebut diri sendiri | ショコラ *(cek)* | Chocola *(cek)* | |
@@ -121,6 +153,19 @@ Tujuan: setiap panggilan punya **bukti dari naskah**, bukan tebakan atau ringkas
 ---
 
 ## Vanilla
+
+**TODO riset Vanilla:**
+
+- [ ] Kata ganti diri (JA) + versi EN resmi → pilih padanan ID
+- [ ] Panggilan ke Kashou (JA / EN) → pilih padanan ID
+- [ ] Panggilan ke tiap karakter: Shigure, Chocola, Azuki, Maple, Cinnamon, Coconut, Fraise (JA / EN), termasuk akhiran `-chan/-san/様`
+- [ ] Variasi situasional (marah, manja, bercanda, di depan tamu) dan perubahan antar volume
+- [ ] Akhiran / kebiasaan bicara khas + seberapa sering muncul
+- [ ] Sifat 3–5 kata + hal yang disukai / tidak disukai
+- [ ] Pandangan singkat ke tiap karakter lain (1 kalimat, gaya bicara Vanilla), dengan adegan pendukung
+- [ ] 2–3 baris contoh asli + lokasi adegan sebagai sumber
+- [ ] (Opsional) 10–20 contoh dialog emas bahasa Indonesia
+- Petunjuk awal (*cek*): menyebut diri `バニラ`? Panggilan ke Chocola. Nada datar — ada akhiran khas?
 
 | Item | JA | ID | Sumber |
 |---|---|---|---|
@@ -151,6 +196,19 @@ Tujuan: setiap panggilan punya **bukti dari naskah**, bukan tebakan atau ringkas
 
 ## Azuki
 
+**TODO riset Azuki:**
+
+- [ ] Kata ganti diri (JA) + versi EN resmi → pilih padanan ID
+- [ ] Panggilan ke Kashou (JA / EN) → pilih padanan ID
+- [ ] Panggilan ke tiap karakter: Shigure, Chocola, Vanilla, Maple, Cinnamon, Coconut, Fraise (JA / EN), termasuk akhiran `-chan/-san/様`
+- [ ] Variasi situasional (marah, manja, bercanda, di depan tamu) dan perubahan antar volume
+- [ ] Akhiran / kebiasaan bicara khas + seberapa sering muncul
+- [ ] Sifat 3–5 kata + hal yang disukai / tidak disukai
+- [ ] Pandangan singkat ke tiap karakter lain (1 kalimat, gaya bicara Azuki), dengan adegan pendukung
+- [ ] 2–3 baris contoh asli + lokasi adegan sebagai sumber
+- [ ] (Opsional) 10–20 contoh dialog emas bahasa Indonesia
+- Petunjuk awal (*cek*): `あたし/アタシ`, akhiran `わよ` (data lama 10,2%). Panggilan ke Kashou (belum diketahui sama sekali). Panggilan ke Coconut dan adik-adik kucing.
+
 | Item | JA | ID | Sumber |
 |---|---|---|---|
 | Menyebut diri sendiri | あたし *(cek)* | aku *(cek)* | |
@@ -179,6 +237,19 @@ Tujuan: setiap panggilan punya **bukti dari naskah**, bukan tebakan atau ringkas
 ---
 
 ## Maple
+
+**TODO riset Maple:**
+
+- [ ] Kata ganti diri (JA) + versi EN resmi → pilih padanan ID
+- [ ] Panggilan ke Kashou (JA / EN) → pilih padanan ID
+- [ ] Panggilan ke tiap karakter: Shigure, Chocola, Vanilla, Azuki, Cinnamon, Coconut, Fraise (JA / EN), termasuk akhiran `-chan/-san/様`
+- [ ] Variasi situasional (marah, manja, bercanda, di depan tamu) dan perubahan antar volume
+- [ ] Akhiran / kebiasaan bicara khas + seberapa sering muncul
+- [ ] Sifat 3–5 kata + hal yang disukai / tidak disukai
+- [ ] Pandangan singkat ke tiap karakter lain (1 kalimat, gaya bicara Maple), dengan adegan pendukung
+- [ ] 2–3 baris contoh asli + lokasi adegan sebagai sumber
+- [ ] (Opsional) 10–20 contoh dialog emas bahasa Indonesia
+- Petunjuk awal (*cek*): `わたくし` + `ですわ/ですの` (data lama hanya 0,6% — cek seberapa sering sebenarnya). Panggilan ke Cinnamon dan Kashou.
 
 | Item | JA | ID | Sumber |
 |---|---|---|---|
@@ -209,6 +280,19 @@ Tujuan: setiap panggilan punya **bukti dari naskah**, bukan tebakan atau ringkas
 
 ## Cinnamon
 
+**TODO riset Cinnamon:**
+
+- [ ] Kata ganti diri (JA) + versi EN resmi → pilih padanan ID
+- [ ] Panggilan ke Kashou (JA / EN) → pilih padanan ID
+- [ ] Panggilan ke tiap karakter: Shigure, Chocola, Vanilla, Azuki, Maple, Coconut, Fraise (JA / EN), termasuk akhiran `-chan/-san/様`
+- [ ] Variasi situasional (marah, manja, bercanda, di depan tamu) dan perubahan antar volume
+- [ ] Akhiran / kebiasaan bicara khas + seberapa sering muncul
+- [ ] Sifat 3–5 kata + hal yang disukai / tidak disukai
+- [ ] Pandangan singkat ke tiap karakter lain (1 kalimat, gaya bicara Cinnamon), dengan adegan pendukung
+- [ ] 2–3 baris contoh asli + lokasi adegan sebagai sumber
+- [ ] (Opsional) 10–20 contoh dialog emas bahasa Indonesia
+- Petunjuk awal (*cek*): akhiran `ですよ/〜ね`, kata ganti diri. Panggilan ke Maple dan Kashou.
+
 | Item | JA | ID | Sumber |
 |---|---|---|---|
 | Menyebut diri sendiri |  | aku *(cek)* | |
@@ -238,6 +322,19 @@ Tujuan: setiap panggilan punya **bukti dari naskah**, bukan tebakan atau ringkas
 
 ## Coconut
 
+**TODO riset Coconut:**
+
+- [ ] Kata ganti diri (JA) + versi EN resmi → pilih padanan ID
+- [ ] Panggilan ke Kashou (JA / EN) → pilih padanan ID
+- [ ] Panggilan ke tiap karakter: Shigure, Chocola, Vanilla, Azuki, Maple, Cinnamon, Fraise (JA / EN), termasuk akhiran `-chan/-san/様`
+- [ ] Variasi situasional (marah, manja, bercanda, di depan tamu) dan perubahan antar volume
+- [ ] Akhiran / kebiasaan bicara khas + seberapa sering muncul
+- [ ] Sifat 3–5 kata + hal yang disukai / tidak disukai
+- [ ] Pandangan singkat ke tiap karakter lain (1 kalimat, gaya bicara Coconut), dengan adegan pendukung
+- [ ] 2–3 baris contoh asli + lokasi adegan sebagai sumber
+- [ ] (Opsional) 10–20 contoh dialog emas bahasa Indonesia
+- Petunjuk awal (*cek*): panggilan ke Kashou: card HF lama menulis `お兄ちゃん` — cek benar atau `ご主人`? Kata ganti diri (`ボク`?). Panggilan ke Azuki.
+
 | Item | JA | ID | Sumber |
 |---|---|---|---|
 | Menyebut diri sendiri |  | aku *(cek)* | |
@@ -266,6 +363,19 @@ Tujuan: setiap panggilan punya **bukti dari naskah**, bukan tebakan atau ringkas
 ---
 
 ## Fraise
+
+**TODO riset Fraise:**
+
+- [ ] Kata ganti diri (JA) + versi EN resmi → pilih padanan ID
+- [ ] Panggilan ke Kashou (JA / EN) → pilih padanan ID
+- [ ] Panggilan ke tiap karakter: Shigure, Chocola, Vanilla, Azuki, Maple, Cinnamon, Coconut (JA / EN), termasuk akhiran `-chan/-san/様`
+- [ ] Variasi situasional (marah, manja, bercanda, di depan tamu) dan perubahan antar volume
+- [ ] Akhiran / kebiasaan bicara khas + seberapa sering muncul
+- [ ] Sifat 3–5 kata + hal yang disukai / tidak disukai
+- [ ] Pandangan singkat ke tiap karakter lain (1 kalimat, gaya bicara Fraise), dengan adegan pendukung
+- [ ] 2–3 baris contoh asli + lokasi adegan sebagai sumber
+- [ ] (Opsional) 10–20 contoh dialog emas bahasa Indonesia
+- Petunjuk awal (*cek*): muncul di volume mana saja (vol4/After?) — riset hanya di volume itu. Kata ganti diri, panggilan ke Kashou, ke Shigure, dan ke kucing lain.
 
 | Item | JA | ID | Sumber |
 |---|---|---|---|
