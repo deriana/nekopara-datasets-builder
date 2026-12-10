@@ -43,18 +43,18 @@ Sistem otomasi pipeline dataset TTS Jepang (format **GPT-SoVITS**: Mono, 32000 H
 
 ## Struktur Proyek
 
-### Builder per Volume (Siap Pakai)
+### Builder per Volume (Siap Pakai) — `scripts/vol_builders/`
 - `build_vol1_dataset.py` — Parser PSB + Faster-Whisper (`small`) + `linear_sum_assignment` + FFmpeg WAV (Vol. 1)
 - `build_vol2_dataset.py` — Sama seperti Vol. 1 untuk NEKOPARA Vol. 2
 - `build_extra_dataset.py` — Sama seperti Vol. 1 untuk NEKOPARA Extra (`data.xp3` + `koneko.xp3`)
 - `build_vol3_dataset.py` — Parser `CatScene` (`.cst`) + deteksi header `OggS` + Faster-Whisper (`small`) + FFmpeg WAV (Vol. 3)
 - `build_vol4_dataset.py` — Parser PSB (`entry[1]`/`entry[2]`) + direct filename match + `ffprobe` + FFmpeg WAV (Vol. 4)
 - `build_after_dataset.py` — Sama seperti Vol. 4 untuk NEKOPARA After
-- `generate_viewer.py` — Generator `index.html` offline bergaya Dataset Viewer (audio player + transkrip JP + filter karakter + search + sort)
+- `scripts/tools/generate_viewer.py` — Generator `index.html` offline bergaya Dataset Viewer (audio player + transkrip JP + filter karakter + search + sort)
 
 ### Modul Inti & Utilitas Lama
 - `psb_parser.py` — Parser pure-Python untuk format `.scn` (PSB / MDF) tanpa butuh `PsbDecompile.exe`.
-- `make_manifest.py` & `decrypt_offline.py` — Generator manifest XP3 dan dekriptor offline `adlr ^ 0x1A`.
+- `scripts/tools/make_manifest.py` & `scripts/tools/decrypt_offline.py` — Generator manifest XP3 dan dekriptor offline `adlr ^ 0x1A`.
 - `nekods/` — **Rebuild dataset v2** (indeks naskah semua volume termasuk CatScene vol3, percakapan, validasi, label emosi, terjemahan ID, halaman review HTML). Panduan: `docs/RUN_ON_PC.md`.
 - `upcoming_projek/` — Rencana proyek mendatang (mis. mod bahasa Indonesia untuk pemakaian pribadi/portofolio). Hanya dokumen.
 - `plugin_src/` — Source plugin C++ (`krkr_auto_dumper.cpp`) + skrip build DLL.
@@ -94,28 +94,29 @@ Sistem otomasi pipeline dataset TTS Jepang (format **GPT-SoVITS**: Mono, 32000 H
 Semua script dilengkapi live progress bar + ETA di terminal, dan untuk script berbasis Whisper akan menyimpan cache progres tiap 50 file di `_raw_dump\asr_cache.json` (aman dilanjutkan jika di-interrupt).
 
 ```powershell
-cd D:\nekopara_dataset_builder
+cd D:\coding\nekopara_dataset_builder   # root repo (lokasi clone Anda)
 
 # Pilih volume yang ingin diproses:
-python build_vol1_dataset.py
-python build_vol2_dataset.py
-python build_extra_dataset.py
-python build_vol3_dataset.py
-python build_vol4_dataset.py
-python build_after_dataset.py
+python scripts\vol_builders\build_vol1_dataset.py
+python scripts\vol_builders\build_vol2_dataset.py
+python scripts\vol_builders\build_extra_dataset.py
+python scripts\vol_builders\build_vol3_dataset.py
+python scripts\vol_builders\build_vol4_dataset.py
+python scripts\vol_builders\build_after_dataset.py
 ```
+Builder mencari `psb_parser.py` di root repo secara otomatis (relatif terhadap lokasi file), jadi bisa dijalankan dari folder mana pun. Path data (`D:\dekstop-pet-ai\dataset\...`) masih ditulis di bagian atas tiap builder.
 
 ### Step 3 — Generate Offline Dataset Viewer (`index.html`)
 ```powershell
 # Generate sekaligus untuk Vol. 0 dan Vol. 1 (default):
-python generate_viewer.py
+python scripts\tools\generate_viewer.py
 
 # Atau generate untuk folder output tertentu:
-python generate_viewer.py D:\dekstop-pet-ai\dataset\vol2\gpt_sovits
-python generate_viewer.py D:\dekstop-pet-ai\dataset\extra\gpt_sovits
-python generate_viewer.py D:\dekstop-pet-ai\dataset\vol3\gpt_sovits
-python generate_viewer.py D:\dekstop-pet-ai\dataset\vol4\gpt_sovits
-python generate_viewer.py D:\dekstop-pet-ai\dataset\after\gpt_sovits
+python scripts\tools\generate_viewer.py D:\dekstop-pet-ai\dataset\vol2\gpt_sovits
+python scripts\tools\generate_viewer.py D:\dekstop-pet-ai\dataset\extra\gpt_sovits
+python scripts\tools\generate_viewer.py D:\dekstop-pet-ai\dataset\vol3\gpt_sovits
+python scripts\tools\generate_viewer.py D:\dekstop-pet-ai\dataset\vol4\gpt_sovits
+python scripts\tools\generate_viewer.py D:\dekstop-pet-ai\dataset\after\gpt_sovits
 ```
 Buka `index.html` langsung dengan **double-click** di File Explorer (tidak perlu web server).
 
@@ -125,15 +126,15 @@ Buka `index.html` langsung dengan **double-click** di File Explorer (tidak perlu
 
 ```powershell
 # 1. Build Dataset per Volume
-python build_vol1_dataset.py
-python build_vol2_dataset.py
-python build_extra_dataset.py
-python build_vol3_dataset.py
-python build_vol4_dataset.py
-python build_after_dataset.py
+python scripts\vol_builders\build_vol1_dataset.py
+python scripts\vol_builders\build_vol2_dataset.py
+python scripts\vol_builders\build_extra_dataset.py
+python scripts\vol_builders\build_vol3_dataset.py
+python scripts\vol_builders\build_vol4_dataset.py
+python scripts\vol_builders\build_after_dataset.py
 
 # 2. Generate Offline HTML Dataset Viewer (bisa multi-argumen)
-python generate_viewer.py `
+python scripts\tools\generate_viewer.py `
     D:\dekstop-pet-ai\dataset\vol0\gpt_sovits `
     D:\dekstop-pet-ai\dataset\vol1\gpt_sovits `
     D:\dekstop-pet-ai\dataset\vol2\gpt_sovits `
@@ -143,7 +144,7 @@ python generate_viewer.py `
     D:\dekstop-pet-ai\dataset\after\gpt_sovits
 
 # 3. Cek syntax seluruh script Python
-python -m py_compile build_vol1_dataset.py build_vol2_dataset.py build_vol3_dataset.py build_vol4_dataset.py build_extra_dataset.py build_after_dataset.py generate_viewer.py
+python -m compileall -q scripts nekods eval psb_parser.py
 
 # 4. Menjalankan Unit Tests
 python -m unittest discover -s tests -v   # nekods + psb_parser + speech

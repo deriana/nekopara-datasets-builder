@@ -11,7 +11,7 @@ import numpy as np
 from faster_whisper import WhisperModel
 from scipy.optimize import linear_sum_assignment
 
-BUILDER_DIR = pathlib.Path(r"D:\nekopara_dataset_builder")
+BUILDER_DIR = pathlib.Path(__file__).resolve().parents[2]  # root repo (psb_parser.py)
 sys.path.insert(0, str(BUILDER_DIR))
 import psb_parser  # noqa: E402
 

@@ -5,7 +5,7 @@ import subprocess
 import sys
 import time
 
-BUILDER_DIR = pathlib.Path(r"D:\nekopara_dataset_builder")
+BUILDER_DIR = pathlib.Path(__file__).resolve().parents[2]  # root repo (psb_parser.py)
 GAME_DIR = pathlib.Path(r"E:\Steam\steamapps\common\NEKOPARA Vol. 1")
 GAME_EXE = GAME_DIR / "nekopara_vol1.exe"
 DUMP_DIR = pathlib.Path(r"D:\dekstop-pet-ai\dataset\vol1\_raw_dump")
@@ -13,7 +13,7 @@ DUMP_DIR = pathlib.Path(r"D:\dekstop-pet-ai\dataset\vol1\_raw_dump")
 
 def prepare_raw_and_manifest():
     """Jalankan logika make_manifest.py tetapi arahkan path game & dump ke Vol. 1."""
-    src_path = BUILDER_DIR / "make_manifest.py"
+    src_path = BUILDER_DIR / "scripts" / "tools" / "make_manifest.py"
     source = src_path.read_text(encoding="utf-8")
 
     # Ganti path vol0 dan direktori game di dalam AST/string sumber make_manifest.py
@@ -84,7 +84,7 @@ def main():
     run_game_and_wait_dump()
 
     print("[Step 3] Menjalankan build_vol1_dataset.py...")
-    subprocess.run([sys.executable, str(BUILDER_DIR / "build_vol1_dataset.py")], check=True)
+    subprocess.run([sys.executable, str(pathlib.Path(__file__).resolve().parent / "build_vol1_dataset.py")], check=True)
 
 
 if __name__ == "__main__":
