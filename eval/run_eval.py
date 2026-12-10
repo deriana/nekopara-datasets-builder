@@ -27,6 +27,7 @@ from collections import Counter
 from pathlib import Path
 
 EVAL_DIR = Path(__file__).resolve().parent
+CONFIG_DIR = EVAL_DIR.parent / "config"
 EMOTIONS = ["NEUTRAL", "HAPPY", "SHY", "SAD", "ANGRY", "CURIOUS", "SURPRISED"]
 TAG_RE = re.compile(r"\[([A-Z_]+)\]")
 LEAD_TAG_RE = re.compile(r"^\s*\[(" + "|".join(EMOTIONS) + r")\]\s*\S")
@@ -50,6 +51,8 @@ PROMPT_TEMPLATES = {
         "sep": "、",
         "memory_head": "[記憶]",
         "memory_empty": "(なし)",
+        "relations_head": "[人間関係]",
+        "relation_line": "- {name}:呼び方「{call}」。{view}",
     },
     "id": {
         "identity": "Kamu adalah {name}. {role}",
@@ -65,6 +68,8 @@ PROMPT_TEMPLATES = {
         "sep": ", ",
         "memory_head": "[Memori]",
         "memory_empty": "(kosong)",
+        "relations_head": "[Hubungan]",
+        "relation_line": "- {name}: kamu panggil \"{call}\". {view}",
     },
     "en": {
         "identity": "You are {name}. {role}",
@@ -80,8 +85,49 @@ PROMPT_TEMPLATES = {
         "sep": ", ",
         "memory_head": "[Memory]",
         "memory_empty": "(none)",
+        "relations_head": "[Relationships]",
+        "relation_line": "- {name}: you call them \"{call}\". {view}",
     },
 }
+
+
+# --------------------------------------------------------------------------- config
+
+def _load_config(name: str) -> dict:
+    path = CONFIG_DIR / name
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+
+RELATIONS = _load_config("relations.json").get("characters", {})
+ID_STYLE = _load_config("id_style.json")
+
+
+def _filled(v) -> str:
+    """Nilai string yang terisi; kosong bila belum diisi (TODO/kosong)."""
+    return v if isinstance(v, str) and v.strip() and not v.startswith("TODO") else ""
+
+
+def relation_lines(persona_id: str, lang: str) -> list[str]:
+    me = RELATIONS.get(persona_id, {})
+    tmpl = PROMPT_TEMPLATES[lang]["relation_line"]
+    lines = []
+    for other, info in RELATIONS.items():
+        if other in (persona_id, "kashou"):
+            continue
+        name = _filled(info.get("name", {}).get(lang)) or other
+        call = _filled(me.get("calls", {}).get(other, {}).get(lang)) or name
+        view = _filled(me.get("view_of", {}).get(other, {}).get(lang))
+        if view or _filled(me.get("calls", {}).get(other, {}).get(lang)):
+            lines.append(tmpl.format(name=name, call=call, view=view).rstrip())
+    return lines
+
+
+def expected_call(persona_id: str, target: str, lang: str) -> str:
+    """Panggilan yang diharapkan saat persona menyebut karakter `target`."""
+    me = RELATIONS.get(persona_id, {})
+    return (_filled(me.get("calls", {}).get(target, {}).get(lang))
+            or _filled(RELATIONS.get(target, {}).get("name", {}).get(lang))
+            or target)
 
 
 # --------------------------------------------------------------------------- prompt
@@ -102,10 +148,11 @@ def compile_system_prompt(persona: dict, memory: str | None) -> str:
         "",
         t["rules_head"],
         *[f"- {r}" for r in rules],
-        "",
-        t["memory_head"],
-        memory or t["memory_empty"],
     ]
+    rel = relation_lines(persona["id"], persona["lang"])
+    if rel:
+        lines += ["", t["relations_head"], *rel]
+    lines += ["", t["memory_head"], memory or t["memory_empty"]]
     return "\n".join(lines)
 
 
@@ -219,7 +266,19 @@ def has_repetition(text: str) -> bool:
     return any(c >= 3 for c in grams.values())
 
 
-def score_reply(reply: dict, lang: str, expect: dict) -> dict:
+_FORMAL_RE = None
+
+
+def is_formal(text: str) -> bool:
+    """Ada penanda bahasa baku (config/id_style.json) di balasan bahasa Indonesia."""
+    global _FORMAL_RE
+    if _FORMAL_RE is None:
+        words = ID_STYLE.get("formal_markers", [])
+        _FORMAL_RE = re.compile(r"\b(" + "|".join(map(re.escape, words)) + r")\b", re.I) if words else re.compile(r"(?!)")
+    return bool(_FORMAL_RE.search(text))
+
+
+def score_reply(reply: dict, lang: str, expect: dict, persona_id: str | None = None) -> dict:
     text = reply["content"]
     tags = TAG_RE.findall(text)
     lead = LEAD_TAG_RE.match(text)
@@ -244,6 +303,11 @@ def score_reply(reply: dict, lang: str, expect: dict) -> dict:
     }
     if expect.get("must_contain_any"):
         out["memory_ok"] = any(k in body for k in expect["must_contain_any"])
+    if lang == "id":
+        out["formal"] = is_formal(body)
+    target = expect.get("must_mention_char")
+    if target and persona_id and target != persona_id:
+        out["relation_ok"] = expected_call(persona_id, target, lang).lower() in body.lower()
     return out
 
 
@@ -275,7 +339,7 @@ def run_single(host, cand, defaults, personas, items, out_f):
         for item in items:
             msgs = build_messages(persona, item["messages"], item.get("memory"))
             reply = chat(host, cand["model"], msgs, cand.get("options", {}), defaults)
-            sc = score_reply(reply, item["lang"], item.get("expect", {}))
+            sc = score_reply(reply, item["lang"], item.get("expect", {}), persona["id"])
             row = {"persona": persona["id"], "item": item["id"], "category": item["category"], **reply, **sc}
             rows.append(row)
             out_f.write(json.dumps(row, ensure_ascii=False) + "\n")
@@ -294,7 +358,7 @@ def run_multiturn(host, cand, defaults, personas, scripts, out_f):
                 reply = chat(host, cand["model"], build_messages(persona, history, None),
                              cand.get("options", {}), defaults)
                 history.append({"role": "assistant", "content": reply["content"]})
-                sc = score_reply(reply, script["lang"], {})
+                sc = score_reply(reply, script["lang"], {}, persona["id"])
                 row = {"persona": persona["id"], "item": script["id"], "turn": i, **reply, **sc}
                 rows.append(row)
                 out_f.write(json.dumps(row, ensure_ascii=False) + "\n")
@@ -345,7 +409,7 @@ def main():
     results_path = EVAL_DIR / "results.csv"
     fields = ["date", "run_id", "candidate", "model", "persona_ver", "prompt_ver", "eval_set", "n",
               "tag_ok", "emo_acc", "len_ok", "lang_leak", "think_leak", "markup", "repetition",
-              "truncated", "memory_ok", "drift", "toks_per_s", "ttft_ms_p50", "ttft_ms_p95",
+              "truncated", "memory_ok", "relation_ok", "formal_rate", "drift", "toks_per_s", "ttft_ms_p50", "ttft_ms_p95",
               "cold_start_ms", "vram_mb", "num_ctx", "ollama_ver", "hardware", "notes"]
     new_file = not results_path.exists()
 
@@ -377,7 +441,8 @@ def main():
             "len_ok": pct(rows, "len_ok"), "lang_leak": pct(rows, "lang_leak"),
             "think_leak": pct(rows, "think_leak"), "markup": pct(rows, "markup"),
             "repetition": pct(rows, "repetition"), "truncated": pct(rows, "truncated"),
-            "memory_ok": pct(rows, "memory_ok"),
+            "memory_ok": pct(rows, "memory_ok"), "relation_ok": pct(rows, "relation_ok"),
+            "formal_rate": pct(rows, "formal"),
             "drift": drift_summary(rows) if args.multiturn else "",
             "toks_per_s": round(statistics.median(speeds), 1) if speeds else None,
             "ttft_ms_p50": quantile([r["ttft_ms"] for r in rows], 0.5),
@@ -399,6 +464,10 @@ def main():
         print("  gerbang:", "  ".join(
             f"{k}={summary[k]}{'✓' if summary[k] is not None and (summary[k] >= t if op == '>=' else summary[k] <= t) else '✗'}"
             for k, op, t in gates))
+        if summary["formal_rate"] is not None:
+            print(f"  formal_rate={summary['formal_rate']}% (makin kecil makin santai; Maple boleh lebih tinggi)")
+        if summary["relation_ok"] is not None:
+            print(f"  relation_ok={summary['relation_ok']}%")
         print(f"  tok/s={summary['toks_per_s']} TTFT p50/p95={summary['ttft_ms_p50']}/{summary['ttft_ms_p95']} ms "
               f"cold={cold_ms} ms VRAM={summary['vram_mb']} MB")
 

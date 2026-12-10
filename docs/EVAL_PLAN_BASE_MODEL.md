@@ -4,6 +4,8 @@ Dokumen kerja untuk memutuskan **base model** dan **apakah LoRA masih perlu**, b
 
 Kerangka yang bisa dijalankan ada di [`eval/`](../eval/README.md).
 
+Bahasa Indonesia (register sehari-hari, panggilan & relasi antar-karakter, terjemahan EN→ID + review): [`ID_LANGUAGE_GUIDE.md`](ID_LANGUAGE_GUIDE.md).
+
 ---
 
 ## Ringkasan keputusan
