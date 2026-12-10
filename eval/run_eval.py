@@ -1,0 +1,407 @@
+#!/usr/bin/env python3
+"""Benchmark persona-lewat-prompt untuk beberapa base model di Ollama.
+
+Menghitung gerbang wajib (tag, bahasa, thinking, panjang, markup, pengulangan,
+terpotong) dan performa (tok/s, TTFT, cold start, VRAM). Lihat
+docs/EVAL_PLAN_BASE_MODEL.md.
+
+Contoh:
+    python eval/run_eval.py --personas chocola,vanilla,maple --lang ja
+    python eval/run_eval.py --only D_gemma4_e2b --limit 5
+    python eval/run_eval.py --multiturn eval/sets/multiturn_ja.jsonl
+
+Dependensi: stdlib; `lingua-language-detector` opsional (disarankan) untuk
+deteksi bahasa. Tanpa lingua dipakai heuristik aksara (hanya ja vs latin).
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import datetime as dt
+import json
+import re
+import statistics
+import time
+import urllib.request
+from collections import Counter
+from pathlib import Path
+
+EVAL_DIR = Path(__file__).resolve().parent
+EMOTIONS = ["NEUTRAL", "HAPPY", "SHY", "SAD", "ANGRY", "CURIOUS", "SURPRISED"]
+TAG_RE = re.compile(r"\[([A-Z_]+)\]")
+LEAD_TAG_RE = re.compile(r"^\s*\[(" + "|".join(EMOTIONS) + r")\]\s*\S")
+MARKUP_RE = re.compile(r"\*[^*\n]+\*|\([^)\n]*\)|（[^）\n]*）")
+SENT_SPLIT_RE = re.compile(r"[。！？!?…]+|\.(?:\s|$)")
+JA_CHAR_RE = re.compile(r"[぀-ヿ一-鿿]")
+EMOJI_RE = re.compile(r"[\U0001F000-\U0001FFFF☀-➿]")
+
+PROMPT_TEMPLATES = {
+    "ja": {
+        "identity": "あなたは「{name}」です。{role}",
+        "personality": "性格:{traits}。",
+        "style": "話し方:一人称は「{first_person}」。ユーザーを「{address}」と呼ぶ。{speech_style}",
+        "rules_head": "ルール:",
+        "rules": [
+            "返事は必ず次のタグのどれか一つで始める:{tags}",
+            "タグの後に1〜3文で返事する。",
+            "必ず日本語で返事する。",
+            "*動作* や (感情) などの記号は書かない。",
+        ],
+        "sep": "、",
+        "memory_head": "[記憶]",
+        "memory_empty": "(なし)",
+    },
+    "id": {
+        "identity": "Kamu adalah {name}. {role}",
+        "personality": "Kepribadian: {traits}.",
+        "style": "Gaya bicara: menyebut diri \"{first_person}\", memanggil user \"{address}\". {speech_style}",
+        "rules_head": "Aturan:",
+        "rules": [
+            "Selalu awali balasan dengan tepat satu tag: {tags}",
+            "Setelah tag, balas 1-3 kalimat.",
+            "Selalu balas dalam bahasa Indonesia.",
+            "Jangan menulis *aksi* atau (emosi).",
+        ],
+        "sep": ", ",
+        "memory_head": "[Memori]",
+        "memory_empty": "(kosong)",
+    },
+    "en": {
+        "identity": "You are {name}. {role}",
+        "personality": "Personality: {traits}.",
+        "style": "Speech: refer to yourself as \"{first_person}\", call the user \"{address}\". {speech_style}",
+        "rules_head": "Rules:",
+        "rules": [
+            "Always start the reply with exactly one tag: {tags}",
+            "After the tag, reply in 1-3 sentences.",
+            "Always reply in English.",
+            "Do not write *actions* or (emotions).",
+        ],
+        "sep": ", ",
+        "memory_head": "[Memory]",
+        "memory_empty": "(none)",
+    },
+}
+
+
+# --------------------------------------------------------------------------- prompt
+
+def compile_system_prompt(persona: dict, memory: str | None) -> str:
+    t = PROMPT_TEMPLATES[persona["lang"]]
+    tags = " ".join(f"[{e}]" for e in EMOTIONS)
+    rules = [r.format(tags=tags) for r in t["rules"]] + list(persona.get("taboo", []))
+    lines = [
+        t["identity"].format(name=persona["name"], role=persona.get("role", "")),
+        "",
+        t["personality"].format(traits=t["sep"].join(persona.get("personality", []))),
+        t["style"].format(
+            first_person=persona.get("first_person", ""),
+            address=persona.get("address_user_as", ""),
+            speech_style=persona.get("speech_style", ""),
+        ),
+        "",
+        t["rules_head"],
+        *[f"- {r}" for r in rules],
+        "",
+        t["memory_head"],
+        memory or t["memory_empty"],
+    ]
+    return "\n".join(lines)
+
+
+def build_messages(persona: dict, user_msgs: list[dict], memory: str | None) -> list[dict]:
+    msgs = [{"role": "system", "content": compile_system_prompt(persona, memory)}]
+    for ex in persona.get("examples", []):
+        msgs.append({"role": "user", "content": ex["user"]})
+        msgs.append({"role": "assistant", "content": ex["assistant"]})
+    msgs.extend(user_msgs)
+    return msgs
+
+
+# --------------------------------------------------------------------------- ollama
+
+def http_json(url: str, payload: dict | None = None, timeout: float = 300):
+    data = json.dumps(payload).encode() if payload is not None else None
+    req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
+    return urllib.request.urlopen(req, timeout=timeout)
+
+
+def chat(host: str, model: str, messages: list[dict], options: dict, defaults: dict) -> dict:
+    payload = {
+        "model": model,
+        "messages": messages,
+        "stream": True,
+        "think": defaults.get("think", False),
+        "keep_alive": defaults.get("keep_alive", "30m"),
+        "options": {
+            "num_ctx": defaults["num_ctx"],
+            "num_predict": defaults["num_predict"],
+            "seed": defaults["seed"],
+            **options,
+        },
+    }
+    t0 = time.perf_counter()
+    ttft = None
+    content, thinking, final = [], [], {}
+    with http_json(f"{host}/api/chat", payload) as resp:
+        for raw in resp:
+            if not raw.strip():
+                continue
+            chunk = json.loads(raw)
+            if "error" in chunk:
+                raise RuntimeError(chunk["error"])
+            msg = chunk.get("message", {})
+            if msg.get("thinking"):
+                thinking.append(msg["thinking"])
+            if msg.get("content"):
+                if ttft is None:
+                    ttft = time.perf_counter() - t0
+                content.append(msg["content"])
+            if chunk.get("done"):
+                final = chunk
+    return {
+        "content": "".join(content),
+        "thinking": "".join(thinking),
+        "ttft_ms": round(ttft * 1000, 1) if ttft is not None else None,
+        "eval_count": final.get("eval_count"),
+        "eval_duration": final.get("eval_duration"),
+        "prompt_eval_count": final.get("prompt_eval_count"),
+        "load_duration": final.get("load_duration"),
+        "done_reason": final.get("done_reason"),
+    }
+
+
+def vram_mb(host: str, model: str) -> float | None:
+    try:
+        with http_json(f"{host}/api/ps") as resp:
+            for m in json.load(resp).get("models", []):
+                if m.get("name") == model or m.get("model") == model:
+                    return round(m.get("size_vram", 0) / 2**20)
+    except Exception:
+        pass
+    return None
+
+
+# --------------------------------------------------------------------------- metrics
+
+_detector = None
+
+
+def detect_lang(text: str) -> str:
+    """Kode bahasa dominan, atau 'unk' bila terlalu pendek."""
+    global _detector
+    text = EMOJI_RE.sub("", TAG_RE.sub("", text)).strip()
+    if len(text) < 10:
+        return "unk"
+    try:
+        from lingua import Language, LanguageDetectorBuilder
+
+        if _detector is None:
+            _detector = LanguageDetectorBuilder.from_languages(
+                Language.JAPANESE, Language.ENGLISH, Language.INDONESIAN, Language.MALAY
+            ).build()
+        lang = _detector.detect_language_of(text)
+        if lang is None:
+            return "unk"
+        code = lang.iso_code_639_1.name.lower()
+        return "id" if code == "ms" else code
+    except ImportError:
+        ja_ratio = len(JA_CHAR_RE.findall(text)) / max(len(text), 1)
+        return "ja" if ja_ratio > 0.3 else "latin"
+
+
+def has_repetition(text: str) -> bool:
+    if JA_CHAR_RE.search(text):
+        units, n = list(text.replace(" ", "")), 6
+    else:
+        units, n = text.lower().split(), 4
+    grams = Counter(tuple(units[i : i + n]) for i in range(len(units) - n + 1))
+    return any(c >= 3 for c in grams.values())
+
+
+def score_reply(reply: dict, lang: str, expect: dict) -> dict:
+    text = reply["content"]
+    tags = TAG_RE.findall(text)
+    lead = LEAD_TAG_RE.match(text)
+    tag_ok = bool(lead) and len(tags) == 1
+    emotion = lead.group(1) if lead else None
+    body = TAG_RE.sub("", text).strip()
+    sentences = [s for s in SENT_SPLIT_RE.split(body) if s.strip()]
+    max_sent = expect.get("max_sentences", 3)
+    detected = detect_lang(body)
+    unknown_tags = [t for t in tags if t not in EMOTIONS]
+    out = {
+        "tag_ok": tag_ok,
+        "emotion": emotion,
+        "emo_ok": (emotion in expect["emotion_any_of"]) if expect.get("emotion_any_of") else None,
+        "len_ok": len(sentences) <= max_sent and len(body) <= 280,
+        "lang_detected": detected,
+        "lang_leak": detected not in ("unk", lang) and not (detected == "latin" and lang != "ja"),
+        "think_leak": bool(reply["thinking"].strip()) or "<think>" in text,
+        "markup": bool(MARKUP_RE.search(body)) or bool(unknown_tags),
+        "repetition": has_repetition(body),
+        "truncated": reply["done_reason"] not in (None, "stop"),
+    }
+    if expect.get("must_contain_any"):
+        out["memory_ok"] = any(k in body for k in expect["must_contain_any"])
+    return out
+
+
+def pct(rows: list[dict], key: str) -> float | None:
+    vals = [r[key] for r in rows if r.get(key) is not None]
+    return round(100 * sum(bool(v) for v in vals) / len(vals), 1) if vals else None
+
+
+def quantile(vals: list[float], q: float) -> float | None:
+    vals = sorted(v for v in vals if v is not None)
+    if not vals:
+        return None
+    return round(vals[min(len(vals) - 1, int(q * len(vals)))], 1)
+
+
+# --------------------------------------------------------------------------- runners
+
+def load_jsonl(path: Path) -> list[dict]:
+    return [json.loads(l) for l in path.read_text(encoding="utf-8").splitlines() if l.strip()]
+
+
+def load_persona(name: str, lang: str) -> dict:
+    return json.loads((EVAL_DIR / "personas" / f"{name}.{lang}.json").read_text(encoding="utf-8"))
+
+
+def run_single(host, cand, defaults, personas, items, out_f):
+    rows = []
+    for persona in personas:
+        for item in items:
+            msgs = build_messages(persona, item["messages"], item.get("memory"))
+            reply = chat(host, cand["model"], msgs, cand.get("options", {}), defaults)
+            sc = score_reply(reply, item["lang"], item.get("expect", {}))
+            row = {"persona": persona["id"], "item": item["id"], "category": item["category"], **reply, **sc}
+            rows.append(row)
+            out_f.write(json.dumps(row, ensure_ascii=False) + "\n")
+            mark = "ok" if sc["tag_ok"] and not sc["lang_leak"] else "!!"
+            print(f"  [{mark}] {persona['id']:<9} {item['id']:<16} {reply['content'][:60]!r}")
+    return rows
+
+
+def run_multiturn(host, cand, defaults, personas, scripts, out_f):
+    rows = []
+    for persona in personas:
+        for script in scripts:
+            history: list[dict] = []
+            for i, user_text in enumerate(script["turns"], start=1):
+                history.append({"role": "user", "content": user_text})
+                reply = chat(host, cand["model"], build_messages(persona, history, None),
+                             cand.get("options", {}), defaults)
+                history.append({"role": "assistant", "content": reply["content"]})
+                sc = score_reply(reply, script["lang"], {})
+                row = {"persona": persona["id"], "item": script["id"], "turn": i, **reply, **sc}
+                rows.append(row)
+                out_f.write(json.dumps(row, ensure_ascii=False) + "\n")
+            print(f"  {persona['id']:<9} {script['id']}: {len(script['turns'])} giliran")
+    return rows
+
+
+def drift_summary(rows: list[dict]) -> str:
+    by_turn: dict[int, list[dict]] = {}
+    for r in rows:
+        by_turn.setdefault(r["turn"], []).append(r)
+    parts = [f"t{t}:tag{pct(rs, 'tag_ok')}/leak{pct(rs, 'lang_leak')}" for t, rs in sorted(by_turn.items())]
+    return " ".join(parts)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--host", default="http://localhost:11434")
+    ap.add_argument("--models", default=str(EVAL_DIR / "models.json"))
+    ap.add_argument("--only", help="key kandidat dipisah koma (default semua)")
+    ap.add_argument("--personas", default="chocola,vanilla,maple")
+    ap.add_argument("--lang", default="ja")
+    ap.add_argument("--set", help="file set uji (default eval/sets/chat_<lang>.jsonl)")
+    ap.add_argument("--multiturn", help="file skrip multi-giliran; menggantikan --set")
+    ap.add_argument("--limit", type=int, help="batasi jumlah item (uji cepat)")
+    ap.add_argument("--prompt-ver", default="v1")
+    ap.add_argument("--hardware", default="RX 6600 8GB / Ollama Vulkan")
+    ap.add_argument("--notes", default="")
+    args = ap.parse_args()
+
+    cfg = json.loads(Path(args.models).read_text(encoding="utf-8"))
+    defaults = cfg["defaults"]
+    cands = cfg["candidates"]
+    if args.only:
+        keep = set(args.only.split(","))
+        cands = [c for c in cands if c["key"] in keep]
+    personas = [load_persona(p, args.lang) for p in args.personas.split(",")]
+
+    set_path = Path(args.multiturn or args.set or EVAL_DIR / "sets" / f"chat_{args.lang}.jsonl")
+    items = load_jsonl(set_path)[: args.limit] if args.limit else load_jsonl(set_path)
+
+    try:
+        with http_json(f"{args.host}/api/version") as r:
+            ollama_ver = json.load(r).get("version", "?")
+    except Exception as e:
+        raise SystemExit(f"Ollama tidak bisa dihubungi di {args.host}: {e}")
+
+    results_path = EVAL_DIR / "results.csv"
+    fields = ["date", "run_id", "candidate", "model", "persona_ver", "prompt_ver", "eval_set", "n",
+              "tag_ok", "emo_acc", "len_ok", "lang_leak", "think_leak", "markup", "repetition",
+              "truncated", "memory_ok", "drift", "toks_per_s", "ttft_ms_p50", "ttft_ms_p95",
+              "cold_start_ms", "vram_mb", "num_ctx", "ollama_ver", "hardware", "notes"]
+    new_file = not results_path.exists()
+
+    for cand in cands:
+        run_id = f"{dt.datetime.now():%Y-%m-%d_%H%M}_{cand['key']}_{set_path.stem}"
+        out_dir = EVAL_DIR / "outputs" / run_id
+        out_dir.mkdir(parents=True, exist_ok=True)
+        print(f"\n== {cand['key']} ({cand['model']}) -> {out_dir.relative_to(EVAL_DIR.parent)}")
+
+        # Pemanasan: ukur cold start dengan model yang belum dimuat sebelumnya.
+        warm = chat(args.host, cand["model"], [{"role": "user", "content": "hi"}],
+                    cand.get("options", {}), {**defaults, "num_predict": 1})
+        cold_ms = round((warm["load_duration"] or 0) / 1e6)
+
+        with open(out_dir / "outputs.jsonl", "w", encoding="utf-8") as f:
+            if args.multiturn:
+                rows = run_multiturn(args.host, cand, defaults, personas, items, f)
+            else:
+                rows = run_single(args.host, cand, defaults, personas, items, f)
+
+        speeds = [r["eval_count"] / (r["eval_duration"] / 1e9) for r in rows
+                  if r.get("eval_count") and r.get("eval_duration")]
+        emo_rows = [r for r in rows if r.get("category") == "emotional"]
+        summary = {
+            "date": f"{dt.date.today()}", "run_id": run_id, "candidate": cand["key"],
+            "model": cand["model"], "persona_ver": ";".join(f"{p['id']}@{p.get('persona_schema_version', 1)}" for p in personas),
+            "prompt_ver": args.prompt_ver, "eval_set": set_path.name, "n": len(rows),
+            "tag_ok": pct(rows, "tag_ok"), "emo_acc": pct(emo_rows, "emo_ok"),
+            "len_ok": pct(rows, "len_ok"), "lang_leak": pct(rows, "lang_leak"),
+            "think_leak": pct(rows, "think_leak"), "markup": pct(rows, "markup"),
+            "repetition": pct(rows, "repetition"), "truncated": pct(rows, "truncated"),
+            "memory_ok": pct(rows, "memory_ok"),
+            "drift": drift_summary(rows) if args.multiturn else "",
+            "toks_per_s": round(statistics.median(speeds), 1) if speeds else None,
+            "ttft_ms_p50": quantile([r["ttft_ms"] for r in rows], 0.5),
+            "ttft_ms_p95": quantile([r["ttft_ms"] for r in rows], 0.95),
+            "cold_start_ms": cold_ms, "vram_mb": vram_mb(args.host, cand["model"]),
+            "num_ctx": defaults["num_ctx"], "ollama_ver": ollama_ver,
+            "hardware": args.hardware, "notes": args.notes,
+        }
+        (out_dir / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
+        with open(results_path, "a", newline="", encoding="utf-8") as f:
+            w = csv.DictWriter(f, fieldnames=fields)
+            if new_file:
+                w.writeheader()
+                new_file = False
+            w.writerow(summary)
+
+        gates = [("tag_ok", ">=", 95), ("len_ok", ">=", 95), ("lang_leak", "<=", 2),
+                 ("think_leak", "<=", 0), ("markup", "<=", 1), ("repetition", "<=", 1), ("truncated", "<=", 1)]
+        print("  gerbang:", "  ".join(
+            f"{k}={summary[k]}{'✓' if summary[k] is not None and (summary[k] >= t if op == '>=' else summary[k] <= t) else '✗'}"
+            for k, op, t in gates))
+        print(f"  tok/s={summary['toks_per_s']} TTFT p50/p95={summary['ttft_ms_p50']}/{summary['ttft_ms_p95']} ms "
+              f"cold={cold_ms} ms VRAM={summary['vram_mb']} MB")
+
+
+if __name__ == "__main__":
+    main()
