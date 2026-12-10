@@ -495,8 +495,8 @@
           "id": "Azu-chan"
         },
         "maple": {
-          "ja": "メイプル",
-          "en": "Maple",
+          "ja": "メーちゃん",
+          "en": "May-chan",
           "id": "May-chan"
         },
         "shigure": {
@@ -535,7 +535,8 @@
       },
       "_sources": {
         "review_2026-12-10": "calls.maple: naskah 'メイプル' (メイちゃん 0x); ID 'May-chan' = keputusan pemilik. ナッちゃん 32x (EN 'Nacchan').",
-        "review_2026-12-10b": "Keputusan 2026-12-10 (docs/RELATIONS_TABLE.md): ikut naskah untuk Azu / Coco-chan / Azu-chan / Shigure-sama / Shigure-san; Cinnamon→Maple tetap May-chan."
+        "review_2026-12-10b": "Keputusan 2026-12-10 (docs/RELATIONS_TABLE.md): ikut naskah untuk Azu / Coco-chan / Azu-chan / Shigure-sama / Shigure-san; Cinnamon→Maple tetap May-chan.",
+        "review_2026-12-11": "calls.maple: naskah メーちゃん (±300x), EN resmi May-chan 421x; scan lama hanya mencari メイちゃん."
       },
       "aliases": [
         "cinnamon",
@@ -583,19 +584,19 @@
           "id": "Vanilla"
         },
         "azuki": {
-          "ja": "アズキ",
-          "en": "Azuki",
-          "id": "Azuki"
+          "ja": "お姉ちゃん",
+          "en": "Onee-chan",
+          "id": "Kak Azuki"
         },
         "maple": {
-          "ja": "メイプル",
-          "en": "Maple",
-          "id": "Maple"
+          "ja": "メイプルお姉ちゃん",
+          "en": "Maple-oneechan",
+          "id": "Kak Maple"
         },
         "cinnamon": {
-          "ja": "シナモン",
-          "en": "Cinnamon",
-          "id": "Cinnamon"
+          "ja": "シナモンお姉ちゃん",
+          "en": "Cinnamon-oneechan",
+          "id": "Kak Cinnamon"
         },
         "fraise": {
           "ja": "フレーズ",
@@ -627,7 +628,8 @@
         }
       },
       "_sources": {
-        "review_2026-12-10b": "Keputusan 2026-12-10 (docs/RELATIONS_TABLE.md): ikut naskah untuk Azu / Coco-chan / Azu-chan / Shigure-sama / Shigure-san; Cinnamon→Maple tetap May-chan."
+        "review_2026-12-10b": "Keputusan 2026-12-10 (docs/RELATIONS_TABLE.md): ikut naskah untuk Azu / Coco-chan / Azu-chan / Shigure-sama / Shigure-san; Cinnamon→Maple tetap May-chan.",
+        "review_2026-12-11": "calls: Azuki = お姉ちゃん (±180x, EN Onee-chan); Maple/Cinnamon = <nama>お姉ちゃん (EN Maple-oneechan / Cinnamon-oneechan) di vol3. ID 'Kak <nama>' = usulan (Kakak dipakai untuk {user})."
       },
       "aliases": [
         "coconut",

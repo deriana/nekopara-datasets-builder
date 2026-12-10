@@ -31,7 +31,7 @@ Angka besar = petunjuk kuat; angka 1–2 = lemah.
 | **Azuki** | aku | {user} | Chocola | Vanilla | — | Maple | Mon-Cinna | Nuts | Shigure | Fraise |
 | **Maple** | saya | {user} | Chocola | Vanilla | Azuki | — | Cinnamon | Coconut | Shigure | Fraise |
 | **Cinnamon** | aku | {user}-san | Chocola-chan | Vanilla-chan | Azu-chan | May-chan | — | Nacchan | Shigure-chan | Fraise-chan |
-| **Coconut** | aku | Kakak | Chocola | Vanilla | Azuki | Maple | Cinnamon | — | Shigure-sama | Fraise |
+| **Coconut** | aku | Kakak | Chocola | Vanilla | Kak Azuki | Kak Maple | Kak Cinnamon | — | Shigure-sama | Fraise |
 | **Shigure** | saya | Kakak | Chocola | Vanilla | Azuki | Maple | Cinnamon | Coconut | — | Fraise |
 | **Fraise** | saya | Kak {user} | Chocola-san | Vanilla-san | Azuki-san | Maple-san | Cinnamon-san | Coconut-san | Shigure-san | — |
 
@@ -125,7 +125,7 @@ apa adanya sebagai label untuk penerjemah; pemeriksaan bahasa baku otomatis hany
 | Chocola | ショコラちゃん *Chocola-chan* 11 | Chocola-chan | Chocola-chan | |
 | Vanilla | バニラちゃん *Vanilla-chan* 10 | Vanilla-chan | Vanilla-chan | |
 | Azuki | アズちゃん *Azu-chan* 21 | Azu-chan 15 | Azu-chan | ikut naskah (dulu Azuki-chan) |
-| Maple | メイプル *Maple* 3, メイプルさん 1 | Maple 2, Maple-chan 2 | May-chan | (keputusan; メイちゃん 0× di naskah terindeks) |
+| Maple | メーちゃん *Mē-chan* 485 | May-chan 421 | May-chan | ikut naskah (koreksi 2026-12-11: scan lama mencari メイちゃん, bukan メーちゃん) |
 | Coconut | ナッちゃん *Nacchan* 24 | Nacchan | Nacchan | |
 | Shigure | 時雨ちゃん *Shigure-chan* 32 | Shigure-chan | Shigure-chan | |
 | Fraise | フレーズちゃん *Fraise-chan* 1 | Fraise-chan | Fraise-chan | |
@@ -138,9 +138,9 @@ apa adanya sebagai label untuk penerjemah; pemeriksaan bahasa baku otomatis hany
 | User | お兄ちゃん *onii-chan* | Onii-chan | Kakak | |
 | Chocola | ショコラ *Chocola* 38 | Chocola | Chocola | |
 | Vanilla | バニラ *Vanilla* 18 | Vanilla | Vanilla | |
-| Azuki | アズキ *Azuki* 28 | Azuki | Azuki | |
-| Maple | メイプル *Maple* 11, メイプルお姉ちゃん 3 | Maple | Maple | |
-| Cinnamon | シナモン *Cinnamon* 12, シナモンお姉ちゃん 3 | Cinnamon | Cinnamon | |
+| Azuki | お姉ちゃん *onee-chan* ±170, アズキ 42 (saat membicarakan) | Onee-chan 150 | Kak Azuki | koreksi 2026-12-11 (pemilik + naskah); ID usulan, "Kakak" sudah untuk {user} |
+| Maple | メイプルお姉ちゃん *Maple-oneechan* 7, メイプル 18 | Maple-oneechan | Kak Maple | koreksi 2026-12-11; ID usulan |
+| Cinnamon | シナモンお姉ちゃん *Cinnamon-oneechan* 5, シナモン 22 | Cinnamon-oneechan | Kak Cinnamon | koreksi 2026-12-11; ID usulan |
 | Shigure | 時雨さま *Shigure-sama* 36, 時雨ちゃん 18 | Shigure-sama 34 | Shigure-sama | ikut naskah (dulu Shigure) |
 | Fraise | フレーズ *Fraise* 20 | Fraise | Fraise | |
 
@@ -200,7 +200,8 @@ apa adanya sebagai label untuk penerjemah; pemeriksaan bahasa baku otomatis hany
 - [x] Cinnamon → Azuki: **Azu-chan** (naskah 21×)
 - [x] Coconut → Shigure: **Shigure-sama** (naskah 36×)
 - [x] Fraise → Shigure: **Shigure-san** (naskah 83×)
-- [x] Cinnamon → Maple: tetap **May-chan** (keputusan pemilik)
+- [x] Cinnamon → Maple: **May-chan** — sesuai naskah juga (メーちゃん 485×, EN May-chan 421×)
+- [x] Coconut → Azuki / Maple / Cinnamon: **Onee-chan / Maple-oneechan / Cinnamon-oneechan** (naskah; ID "Kak <nama>" usulan)
 - [x] Klaim luar yang tidak ada di naskah (Choco/Vani/Pull-May, -nee, Azu-nyan): **diabaikan**, ikut naskah
 
 Sudah diterapkan ke `config/relations.json`. Berikutnya: build ulang (`python -m nekods build` + `validate`).
