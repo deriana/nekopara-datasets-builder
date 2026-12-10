@@ -174,7 +174,7 @@ Catatan teknis: `formal_rate` saat ini dihitung untuk semua persona yang diuji; 
 ## 8. TODO
 
 ### Config & persona
-- [ ] Lengkapi `config/relations.json` dari referensi Anda: `self_ref`, `address_user`, `calls`, `view_of` untuk 8 karakter; set `_verified`
+- [ ] Isi [`RELATIONS_WORKSHEET.md`](RELATIONS_WORKSHEET.md) dari referensi Anda (panggilan, kata ganti, sifat, relasi 9 karakter) → Claude mengubahnya ke `config/relations.json`
 - [ ] Putuskan `slang_level` per karakter dan kebijakan `gue/lo`
 - [ ] Tulis 10–20 contoh emas per karakter (untuk penerjemah) dan 3–6 few-shot (untuk `eval/personas/*.id.json`)
 - [ ] Ganti contoh placeholder di `eval/personas/{chocola,vanilla,maple}.id.json`; buat 5 karakter lain

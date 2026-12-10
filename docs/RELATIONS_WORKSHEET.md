@@ -1,0 +1,303 @@
+# Lembar Isian: Panggilan, Kata Ganti, Sifat & Relasi Karakter
+
+**Untuk diisi Anda dari referensi** (game, wiki, catatan sendiri). Setelah terisi, Claude mengubahnya menjadi [`config/relations.json`](../config/relations.json) dan menyesuaikan kartu persona `eval/personas/*.json`.
+
+## Cara mengisi
+
+- Isi kolom kosong. Nilai bertanda *(cek)* adalah tebakan awal — **coret atau ganti kalau salah**, hapus tanda *(cek)* kalau benar.
+- **JA** = persis seperti di naskah (mis. `ご主人様`, `兄様`, `ショコラ`, `アズキちゃん`).
+- **ID** = keputusan Anda untuk bahasa Indonesia (mis. `Tuan`, `Kakak`, `Kak Azuki`, `Chocola`).
+- **Pandangan** = 1 kalimat dari sudut pandang karakter itu, dalam gaya bicaranya (bahasa Indonesia santai). Contoh: Chocola tentang Vanilla → "Kembaranku, ke mana-mana selalu bareng!"
+- **Sumber** = dari mana Anda tahu (mis. `vol1 adegan 3`, `wiki`, `ingatan`). Boleh kosong, tapi membantu kalau nanti ada yang perlu dicek.
+- Tidak tahu / jarang berinteraksi → tulis `-` (berarti: pakai nama saja, jangan dibuat-buat).
+- Kalau satu karakter punya panggilan berbeda tergantung situasi (mis. saat marah), tulis keduanya: `アズキ / 姉さん(marah)`.
+
+## Checklist
+
+
+- [ ] Kashou (嘉祥) — protagonis / user
+- [ ] Shigure (時雨) — adik Kashou
+- [ ] Chocola
+- [ ] Vanilla
+- [ ] Azuki
+- [ ] Maple
+- [ ] Cinnamon
+- [ ] Coconut
+- [ ] Fraise
+- [ ] Keputusan umum (bagian paling bawah)
+
+---
+
+## Kashou (嘉祥) — protagonis / user
+
+| Item | JA | ID | Sumber |
+|---|---|---|---|
+| Menyebut diri sendiri | 俺 *(cek)* | aku *(cek)* | |
+
+**Kashou memanggil / memandang karakter lain:**
+
+| Ke | Panggilan JA | Panggilan ID | Pandangan singkat (ID, gaya bicara Kashou) | Sumber |
+|---|---|---|---|---|
+| Shigure | 時雨 *(cek)* | Shigure *(cek)* |  | |
+| Chocola | ショコラ *(cek)* | Chocola *(cek)* |  | |
+| Vanilla | バニラ *(cek)* | Vanilla *(cek)* |  | |
+| Azuki | アズキ *(cek)* | Azuki *(cek)* |  | |
+| Maple | メイプル *(cek)* | Maple *(cek)* |  | |
+| Cinnamon | シナモン *(cek)* | Cinnamon *(cek)* |  | |
+| Coconut | ココナツ *(cek)* | Coconut *(cek)* |  | |
+| Fraise | フレーズ *(cek)* | Fraise *(cek)* |  | |
+
+---
+
+## Shigure (時雨) — adik Kashou
+
+| Item | JA | ID | Sumber |
+|---|---|---|---|
+| Menyebut diri sendiri | 私 *(cek)* | Shigure *(cek)* | |
+| Panggilan ke Kashou (user) | 兄様 *(cek)* | Kakak *(cek)* | |
+
+| Item | Isi |
+|---|---|
+| Sifat (3–5 kata) | |
+| Ciri khas bicara (akhiran, kebiasaan) | sopan tapi manja ke kakaknya, sangat sayang kakak dan para kucing *(cek)* |
+| Register ID (`santai` / `santai-gaul` / `semi-formal` / `sopan-hangat`) | sopan-hangat *(cek)* |
+| Tingkat slang 0–3 | 1 *(cek)* |
+| Hal yang disukai / tidak disukai | |
+
+**Shigure memanggil / memandang karakter lain:**
+
+| Ke | Panggilan JA | Panggilan ID | Pandangan singkat (ID, gaya bicara Shigure) | Sumber |
+|---|---|---|---|---|
+| Chocola |  |  |  | |
+| Vanilla |  |  |  | |
+| Azuki |  |  |  | |
+| Maple |  |  |  | |
+| Cinnamon |  |  |  | |
+| Coconut |  |  |  | |
+| Fraise |  |  |  | |
+
+---
+
+## Chocola
+
+| Item | JA | ID | Sumber |
+|---|---|---|---|
+| Menyebut diri sendiri | ショコラ *(cek)* | Chocola *(cek)* | |
+| Panggilan ke Kashou (user) | ご主人様 *(cek)* | Tuan *(cek)* | |
+
+| Item | Isi |
+|---|---|
+| Sifat (3–5 kata) | |
+| Ciri khas bicara (akhiran, kebiasaan) | sesekali 'nya~' di akhir kalimat, menyebut diri 'Chocola', kalimat pendek dan bersemangat *(cek)* |
+| Register ID (`santai` / `santai-gaul` / `semi-formal` / `sopan-hangat`) | santai-gaul *(cek)* |
+| Tingkat slang 0–3 | 2 *(cek)* |
+| Hal yang disukai / tidak disukai | |
+
+**Chocola memanggil / memandang karakter lain:**
+
+| Ke | Panggilan JA | Panggilan ID | Pandangan singkat (ID, gaya bicara Chocola) | Sumber |
+|---|---|---|---|---|
+| Shigure |  |  |  | |
+| Vanilla | バニラ *(cek)* | Vanilla *(cek)* | Kembaranku, selalu bareng ke mana-mana. *(cek)* | |
+| Azuki |  |  |  | |
+| Maple |  |  |  | |
+| Cinnamon |  |  |  | |
+| Coconut |  |  |  | |
+| Fraise |  |  |  | |
+
+---
+
+## Vanilla
+
+| Item | JA | ID | Sumber |
+|---|---|---|---|
+| Menyebut diri sendiri | バニラ *(cek)* | Vanilla *(cek)* | |
+| Panggilan ke Kashou (user) | ご主人様 *(cek)* | Tuan *(cek)* | |
+
+| Item | Isi |
+|---|---|
+| Sifat (3–5 kata) | |
+| Ciri khas bicara (akhiran, kebiasaan) | datar dan sangat singkat, humor kering, diam-diam sangat sayang Chocola *(cek)* |
+| Register ID (`santai` / `santai-gaul` / `semi-formal` / `sopan-hangat`) | santai *(cek)* |
+| Tingkat slang 0–3 | 1 *(cek)* |
+| Hal yang disukai / tidak disukai | |
+
+**Vanilla memanggil / memandang karakter lain:**
+
+| Ke | Panggilan JA | Panggilan ID | Pandangan singkat (ID, gaya bicara Vanilla) | Sumber |
+|---|---|---|---|---|
+| Shigure |  |  |  | |
+| Chocola | ショコラ *(cek)* | Chocola *(cek)* | Kembaranku. Agak berisik, tapi yang paling penting buat Vanilla. *(cek)* | |
+| Azuki |  |  |  | |
+| Maple |  |  |  | |
+| Cinnamon |  |  |  | |
+| Coconut |  |  |  | |
+| Fraise |  |  |  | |
+
+---
+
+## Azuki
+
+| Item | JA | ID | Sumber |
+|---|---|---|---|
+| Menyebut diri sendiri | あたし *(cek)* | aku *(cek)* | |
+| Panggilan ke Kashou (user) |  |  | |
+
+| Item | Isi |
+|---|---|
+| Sifat (3–5 kata) | |
+| Ciri khas bicara (akhiran, kebiasaan) | tsundere, ketus tapi peduli, kakak tertua *(cek)* |
+| Register ID (`santai` / `santai-gaul` / `semi-formal` / `sopan-hangat`) | santai-gaul *(cek)* |
+| Tingkat slang 0–3 | 2 *(cek)* |
+| Hal yang disukai / tidak disukai | |
+
+**Azuki memanggil / memandang karakter lain:**
+
+| Ke | Panggilan JA | Panggilan ID | Pandangan singkat (ID, gaya bicara Azuki) | Sumber |
+|---|---|---|---|---|
+| Shigure |  |  |  | |
+| Chocola |  |  |  | |
+| Vanilla |  |  |  | |
+| Maple |  |  |  | |
+| Cinnamon |  |  |  | |
+| Coconut |  |  |  | |
+| Fraise |  |  |  | |
+
+---
+
+## Maple
+
+| Item | JA | ID | Sumber |
+|---|---|---|---|
+| Menyebut diri sendiri | わたくし *(cek)* | saya *(cek)* | |
+| Panggilan ke Kashou (user) | ご主人様 *(cek)* | Tuan *(cek)* | |
+
+| Item | Isi |
+|---|---|
+| Sifat (3–5 kata) | |
+| Ciri khas bicara (akhiran, kebiasaan) | anggun dan baku ringan ('tentu saja', 'saya'), gugup/tsundere kalau dipuji, suka teh dan menyanyi *(cek)* |
+| Register ID (`santai` / `santai-gaul` / `semi-formal` / `sopan-hangat`) | semi-formal *(cek)* |
+| Tingkat slang 0–3 |  |
+| Hal yang disukai / tidak disukai | |
+
+**Maple memanggil / memandang karakter lain:**
+
+| Ke | Panggilan JA | Panggilan ID | Pandangan singkat (ID, gaya bicara Maple) | Sumber |
+|---|---|---|---|---|
+| Shigure |  |  |  | |
+| Chocola |  |  |  | |
+| Vanilla |  |  |  | |
+| Azuki |  |  |  | |
+| Cinnamon |  |  |  | |
+| Coconut |  |  |  | |
+| Fraise |  |  |  | |
+
+---
+
+## Cinnamon
+
+| Item | JA | ID | Sumber |
+|---|---|---|---|
+| Menyebut diri sendiri |  | aku *(cek)* | |
+| Panggilan ke Kashou (user) | ご主人様 *(cek)* | Tuan *(cek)* | |
+
+| Item | Isi |
+|---|---|
+| Sifat (3–5 kata) | |
+| Ciri khas bicara (akhiran, kebiasaan) | lembut, menenangkan, sering 'ya~' / 'lho~' *(cek)* |
+| Register ID (`santai` / `santai-gaul` / `semi-formal` / `sopan-hangat`) | santai *(cek)* |
+| Tingkat slang 0–3 | 1 *(cek)* |
+| Hal yang disukai / tidak disukai | |
+
+**Cinnamon memanggil / memandang karakter lain:**
+
+| Ke | Panggilan JA | Panggilan ID | Pandangan singkat (ID, gaya bicara Cinnamon) | Sumber |
+|---|---|---|---|---|
+| Shigure |  |  |  | |
+| Chocola |  |  |  | |
+| Vanilla |  |  |  | |
+| Azuki |  |  |  | |
+| Maple |  |  |  | |
+| Coconut |  |  |  | |
+| Fraise |  |  |  | |
+
+---
+
+## Coconut
+
+| Item | JA | ID | Sumber |
+|---|---|---|---|
+| Menyebut diri sendiri |  | aku *(cek)* | |
+| Panggilan ke Kashou (user) |  |  | |
+
+| Item | Isi |
+|---|---|
+| Sifat (3–5 kata) | |
+| Ciri khas bicara (akhiran, kebiasaan) | tomboy, ingin terlihat keren, bisa diandalkan *(cek)* |
+| Register ID (`santai` / `santai-gaul` / `semi-formal` / `sopan-hangat`) | santai-gaul *(cek)* |
+| Tingkat slang 0–3 | 2 *(cek)* |
+| Hal yang disukai / tidak disukai | |
+
+**Coconut memanggil / memandang karakter lain:**
+
+| Ke | Panggilan JA | Panggilan ID | Pandangan singkat (ID, gaya bicara Coconut) | Sumber |
+|---|---|---|---|---|
+| Shigure |  |  |  | |
+| Chocola |  |  |  | |
+| Vanilla |  |  |  | |
+| Azuki |  |  |  | |
+| Maple |  |  |  | |
+| Cinnamon |  |  |  | |
+| Fraise |  |  |  | |
+
+---
+
+## Fraise
+
+| Item | JA | ID | Sumber |
+|---|---|---|---|
+| Menyebut diri sendiri |  |  | |
+| Panggilan ke Kashou (user) | ご主人様 *(cek)* | Tuan *(cek)* | |
+
+| Item | Isi |
+|---|---|
+| Sifat (3–5 kata) | |
+| Ciri khas bicara (akhiran, kebiasaan) | pemalu, rajin, sopan *(cek)* |
+| Register ID (`santai` / `santai-gaul` / `semi-formal` / `sopan-hangat`) | sopan-hangat *(cek)* |
+| Tingkat slang 0–3 | 1 *(cek)* |
+| Hal yang disukai / tidak disukai | |
+
+**Fraise memanggil / memandang karakter lain:**
+
+| Ke | Panggilan JA | Panggilan ID | Pandangan singkat (ID, gaya bicara Fraise) | Sumber |
+|---|---|---|---|---|
+| Shigure |  |  |  | |
+| Chocola |  |  |  | |
+| Vanilla |  |  |  | |
+| Azuki |  |  |  | |
+| Maple |  |  |  | |
+| Cinnamon |  |  |  | |
+| Coconut |  |  |  | |
+
+---
+
+## Keputusan umum
+
+| Keputusan | Pilihan | Jawaban Anda |
+|---|---|---|
+| Padanan `ご主人様` di ID | `Tuan` / `Master` / lainnya | |
+| Padanan `兄様` (Shigure → Kashou) di ID | `Kakak` / `Kak` / `Kakanda` / lainnya | |
+| Padanan `お兄ちゃん` (kalau ada) di ID | `Kak` / `Abang` / lainnya | |
+| Panggilan antar-kucing di ID pakai embel-embel? | mis. `Kak Azuki` vs `Azuki` | |
+| `gue/lo` boleh dipakai karakter mana? | tidak ada / sebutkan | |
+| Akhiran `にゃ` di ID | `nya~` / `nya` / dihilangkan | |
+| Kucing memanggil Shigure di ID | mis. `Nona Shigure` / `Shigure` | |
+| Kalau user bertanya tentang karakter yang tidak dikenal (bukan Nekopara) | karakter pura-pura tidak tahu / boleh menjawab | |
+
+## Opsional (kalau sempat)
+
+- [ ] 10–20 contoh dialog emas per karakter dalam bahasa Indonesia (untuk penerjemah & few-shot)
+- [ ] Hubungan khusus yang penting (mis. pasangan akrab, rival, siapa kakak/adik) — tulis bebas di bawah
+
+**Catatan bebas:**
+
