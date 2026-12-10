@@ -17,8 +17,40 @@ from typing import Any, Iterator
 
 import psb_parser
 
+from . import catscene
+
+import re
+
 from .common import (CONFIG, clean_text, key, load_config, norm_name, outer_bracket,
                      read_lines_config)
+
+JA_SCRIPT = re.compile(r"[\u3040-\u30ff\u4e00-\u9fff]")
+SONG_VOICE = re.compile(r"(song|sing|uta|kashi|lyric)", re.I)
+LYRIC_SYL = re.compile(r"(ラ[ー〜～]?ラ|ル[ー〜～]?ル|ら[ー〜～]?ら|る[ー〜～]?る)")
+
+
+def song_hint(jp_raw: str, en: str, voice_ids: list[str]) -> bool:
+    """Petunjuk lemah untuk nyanyian — hanya untuk diperiksa manusia, bukan keputusan.
+    '♪' saja tidak cukup (dipakai sebagai nada bicara)."""
+    if any(SONG_VOICE.search(v) for v in voice_ids):
+        return True
+    t = (jp_raw or "").strip()
+    e = (en or "").strip()
+    both_ends = t.startswith("♪") and t.rstrip("」").endswith("♪")
+    en_lyric = e.startswith("♪") and e.endswith("♪")
+    many_lines = t.count("\\n") >= 2 and t.count("♪") >= 2
+    syllables = "♪" in t and bool(LYRIC_SYL.search(t))
+    return both_ends or en_lyric or many_lines or syllables
+
+
+def en_suspect(en: str) -> bool:
+    """Teks EN yang tampak terpotong di awal (masalah vol0 di dataset speech lama)."""
+    e = (en or "").strip()
+    if not e:
+        return False
+    if e[0] in "~♪…." or e.startswith("..."):
+        return False
+    return e[0].islower() or e[0] in ",;:!?)" or e.startswith(" ")
 
 
 # --------------------------------------------------------------------------- speakers
@@ -88,9 +120,45 @@ def _scene_label(scene: dict) -> str:
 
 
 def iter_scn_files(scn_dirs: list[tuple[str, Path]]) -> Iterator[tuple[str, Path]]:
+    """File naskah: *.scn (PSB/MDF, KiriKiri) dan file CatScene (.cst / tanpa ekstensi, Vol. 3)."""
     for vol, d in scn_dirs:
-        for p in sorted(Path(d).rglob("*.scn")):
-            yield vol, p
+        for p in sorted(Path(d).rglob("*")):
+            if not p.is_file():
+                continue
+            if p.suffix.lower() == ".scn":
+                yield vol, p
+                continue
+            try:
+                with open(p, "rb") as f:
+                    if catscene.is_catscene(f.read(8)):
+                        yield vol, p
+            except OSError:
+                pass
+
+
+def records_from_cst(data: bytes, vol: str, name: str, speakers: "SpeakerMap") -> Iterator[dict]:
+    """Satu file CatScene = satu adegan (scene_idx 0, label = nama file)."""
+    stem = Path(name).stem
+    for li, ln in enumerate(catscene.lines(catscene.strings(data))):
+        jp_raw = ln["text_raw"]
+        text = catscene.clean(jp_raw)
+        voices = [{"voice": v, "name": None} for v in ln["voices"]]
+        speaker_raw = norm_name(ln["speaker"])
+        char = speakers.resolve(speaker_raw, voices)
+        bracket = outer_bracket(text)
+        kind = "narration" if char == "narration" else "thought" if bracket in ("（）", "()") else "speech"
+        yield {
+            "utterance_id": f"{vol}/{stem}/0/{li}", "vol": vol, "scn": name, "scene_idx": 0,
+            "scene_id": f"{vol}/{stem}#0", "scene_label": stem, "line_idx": li,
+            "speaker_raw": speaker_raw, "speaker_en": "", "char": char, "kind": kind, "bracket": bracket,
+            "text_jp_raw": jp_raw, "text_en_raw": "", "text_jp": clean_text(text), "text_en": "",
+            "voice_ids": ln["voices"], "voice_names": [], "is_multi_voice": len(ln["voices"]) > 1,
+            "song_hint": song_hint(jp_raw, "", ln["voices"]) or any(
+                c and SONG_VOICE.search(c) for c in ln["commands"]),
+            "en_suspect": False,
+            "no_ja_text": bool(text) and not JA_SCRIPT.search(text),
+            "commands_before": ln["commands"],
+        }
 
 
 def parse_root(path: Path) -> Any:
@@ -134,6 +202,9 @@ def records_from_root(root: Any, vol: str, scn_name: str, speakers: SpeakerMap) 
                 "voice_ids": [v["voice"] for v in voices],
                 "voice_names": [v["name"] for v in voices if v["name"]],
                 "is_multi_voice": len({v["voice"] for v in voices}) > 1,
+                "song_hint": song_hint(jp_raw, clean_text(en_raw), [v["voice"] for v in voices]),
+                "en_suspect": en_suspect(clean_text(en_raw)),
+                "no_ja_text": bool(clean_text(jp_raw)) and not JA_SCRIPT.search(clean_text(jp_raw)),
             }
 
 
@@ -180,8 +251,20 @@ def apply_adult_flags(records: list[dict], rules: AdultRules) -> dict:
 
 # --------------------------------------------------------------------------- commands
 
+def apply_song_lines(records: list[dict], patterns: list[str] | None = None) -> int:
+    """Baris yang cocok config/song_lines.txt -> kind = 'song' (keluar dari percakapan)."""
+    patterns = patterns if patterns is not None else read_lines_config(CONFIG / "song_lines.txt")
+    n = 0
+    for r in records:
+        keys = [r["utterance_id"], r["scene_id"], *r["voice_ids"]]
+        if patterns and any(fnmatch.fnmatch(k, p) for k in keys for p in patterns):
+            r["kind"] = "song"
+            n += 1
+    return n
+
+
 def build_index(scn_dirs: list[tuple[str, Path]], speakers: SpeakerMap | None = None,
-                rules: AdultRules | None = None) -> tuple[list[dict], dict]:
+                rules: AdultRules | None = None, song_patterns: list[str] | None = None) -> tuple[list[dict], dict]:
     speakers = speakers or SpeakerMap()
     rules = rules or AdultRules()
     records, sources, errors = [], [], []
@@ -189,13 +272,24 @@ def build_index(scn_dirs: list[tuple[str, Path]], speakers: SpeakerMap | None = 
         data = path.read_bytes()
         sources.append({"vol": vol, "file": path.name, "sha256": hashlib.sha256(data).hexdigest()})
         try:
+            if catscene.is_catscene(data):
+                records.extend(records_from_cst(data, vol, path.name, speakers))
+                continue
             root = psb_parser.parse_psb_bytes(data)
         except Exception as e:  # noqa: BLE001 — catat dan lanjut
             errors.append({"file": str(path), "error": str(e)})
             continue
         records.extend(records_from_root(root, vol, path.name, speakers))
     adult = apply_adult_flags(records, rules)
+    songs = apply_song_lines(records, song_patterns)
+    hint_scenes = Counter(r["scene_id"] for r in records if r["song_hint"] and r["kind"] != "song")
     meta = {"sources": sources, "errors": errors, "adult": adult,
+            "song": {"lines_marked": songs, "hint_lines": sum(hint_scenes.values()),
+                     "hint_scenes_top": dict(hint_scenes.most_common(30))},
+            "quality": {"en_suspect_start": dict(Counter(r["vol"] for r in records if r["en_suspect"])),
+                        "no_ja_text": dict(Counter(r["vol"] for r in records if r["no_ja_text"])),
+                        "speech_without_en": dict(Counter(r["vol"] for r in records
+                                                          if r["kind"] == "speech" and not r["text_en"]))},
             "counts": {"records": len(records),
                        "by_char": dict(Counter(r["char"] for r in records).most_common()),
                        "by_kind": dict(Counter(r["kind"] for r in records)),
@@ -213,9 +307,29 @@ def inspect(scn_dirs: list[tuple[str, Path]], out_dir: Path, scenes_per_vol: int
     scene_keys: Counter = Counter()
     unvoiced_by_speaker: Counter = Counter()
     dumped: dict[str, int] = {}
+    cst_cmds: Counter = Counter()
     for vol, path in iter_scn_files(scn_dirs):
+        data = path.read_bytes()
+        if catscene.is_catscene(data):
+            try:
+                strs = catscene.strings(data)
+            except Exception as e:  # noqa: BLE001
+                print(f"[WARN] {path}: {e}")
+                continue
+            cst_cmds.update(catscene.command_stats(strs))
+            for ln in catscene.lines(strs):
+                name = norm_name(ln["speaker"])
+                raw_names[name or "(kosong)"] += 1
+                if name and not ln["voices"]:
+                    unvoiced_by_speaker[name] += 1
+            if dumped.get(vol, 0) < scenes_per_vol:
+                dumped[vol] = dumped.get(vol, 0) + 1
+                (out_dir / f"inspect_{vol}_{path.stem}_catscene.json").write_text(json.dumps(
+                    {"strings_first_300": strs[:300], "lines_first_80": catscene.lines(strs)[:80]},
+                    ensure_ascii=False, indent=1), encoding="utf-8")
+            continue
         try:
-            root = parse_root(path)
+            root = psb_parser.parse_psb_bytes(data)
         except Exception as e:  # noqa: BLE001
             print(f"[WARN] {path}: {e}")
             continue
@@ -241,6 +355,7 @@ def inspect(scn_dirs: list[tuple[str, Path]], out_dir: Path, scenes_per_vol: int
     unmapped = {n: c for n, c in raw_names.items() if n != "(kosong)" and not speakers.by_name(n)}
     report = {
         "scene_keys": dict(scene_keys.most_common()),
+        "catscene_commands": dict(cst_cmds.most_common(60)),
         "entry_shapes_top": dict(entry_shapes.most_common(10)),
         "speaker_raw_unik": dict(raw_names.most_common()),
         "speaker_belum_dipetakan": dict(sorted(unmapped.items(), key=lambda x: -x[1])),

@@ -1,0 +1,6 @@
+# Baris NYANYIAN (lirik) — dikeluarkan dari dataset percakapan dan dari training TTS bicara.
+# Satu baris = pola glob atas utterance_id (<vol>/<scn>/<adegan>/<baris>), scene_id (<vol>/<scn>#<adegan>),
+# atau voice_id. Contoh:  vol3/*#12      vol3/03_07/4/*      *_song_*
+# Catatan: '♪' di naskah BUKAN penanda nyanyian (dipakai sebagai nada bicara; 49/99 baris shard vol3).
+# Konteks vol3: arc utama Maple ingin jadi penyanyi tapi minder karena dia catgirl — adegan latihan/
+# pertunjukan menyanyi kemungkinan besar ada di sana. Isi dari laporan `inspect` (song_hint) + review.

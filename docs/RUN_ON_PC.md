@@ -1,6 +1,6 @@
 # Menjalankan Rebuild Dataset di PC (yang menyimpan dump `.scn`)
 
-Semua kode sudah ditulis dan dites dengan `.scn` biner tiruan (`tests/test_nekods.py`). Di PC tinggal menjalankan perintah di bawah dengan path asli, lalu membaca laporannya.
+Semua kode sudah ditulis dan dites dengan `.scn`/CatScene biner tiruan (`tests/`). Di PC tinggal menjalankan perintah di bawah dengan path asli, membaca laporan, dan memutuskan item yang meragukan di **halaman review HTML** (§R).
 
 Aturan & alasan: [`DATASET_REBUILD_GUIDE.md`](DATASET_REBUILD_GUIDE.md). Bahasa Indonesia: [`ID_LANGUAGE_GUIDE.md`](ID_LANGUAGE_GUIDE.md). Riset panggilan: [`RELATIONS_WORKSHEET.md`](RELATIONS_WORKSHEET.md).
 
@@ -12,10 +12,9 @@ Aturan & alasan: [`DATASET_REBUILD_GUIDE.md`](DATASET_REBUILD_GUIDE.md). Bahasa 
 git pull
 git checkout docs/eval-plan-base-model      # atau main setelah di-merge
 python --version                            # 3.10+; tidak butuh paket tambahan
-python tests/test_nekods.py                 # harus: OK (8 tes)
+python -m unittest discover -s tests        # harus: OK (test lama yang rusak, F-038, sudah dihapus)
+pip install lingua-language-detector         # opsional: cek bahasa di translate-id
 ```
-
-Catatan: `python -m unittest discover` akan gagal karena `tests/test_pipeline.py` dan `tests/test_run_pipeline.py` lama meng-import class yang tidak ada (F-038). Jalankan `tests/test_nekods.py` secara langsung.
 
 Siapkan daftar folder `.scn` per volume, format `VOL=PATH` (contoh, sesuaikan):
 
@@ -23,7 +22,8 @@ Siapkan daftar folder `.scn` per volume, format `VOL=PATH` (contoh, sesuaikan):
 vol0=D:\nekopara\vol0\_raw_dump\scn
 vol1=D:\nekopara\vol1\_raw_dump\scn
 vol2=D:\nekopara\vol2\_raw_dump\scn
-vol3=D:\nekopara\vol3\_raw_dump\scn
+vol3=D:\nekopara\vol3\_raw_dump\scn         # CatScene (CatSystem2): file dikenali dari isinya, tak perlu .scn
+vol3u=D:\nekopara\vol3\_raw_dump\update      # atau tulis vol3 dua kali: --scn vol3=...\scn vol3=...\update
 vol4=D:\nekopara\vol4\_raw_dump\scn
 after=D:\nekopara\after\_raw_dump\scn
 extra=D:\nekopara\extra\_raw_dump\scn
@@ -42,6 +42,7 @@ Baca `dataset/chat_v2/inspect/inspect_report.json` dan file `inspect_<vol>_*.jso
 - [ ] `scene_keys` → ada field label/judul adegan? Catat untuk aturan dewasa.
 - [ ] Buka satu `inspect_*.json`: apakah `entry[2]` = `[[nama_jp, teks_jp], [nama_en, teks_en]]`? Apa isi `entry[1]`?
 - [ ] Ucapan Kashou berkurung `「」` dan monolog `（）`? (dipakai untuk membedakan `speech` vs `thought`)
+- [ ] **Vol. 3 (CatScene):** buka `inspect_vol3_*_catscene.json` → `lines_first_80`: nama penutur + teks terbaca? Ada teks EN di file yang sama (cari string Latin)? Kalau tidak ada, vol3 hanya JA — catat. `catscene_commands` menunjukkan perintah lain (mis. `bgm`, `se`) — ada yang namanya mirip lagu (`song`, `uta`)?
 
 ## 2. Aturan adegan dewasa
 
@@ -57,7 +58,12 @@ python -m nekods index --scn vol0=D:\...\scn vol1=D:\...\scn ...
 
 - [ ] Cek ringkasan `by_char`: jumlah baris `kashou` wajar? `other` tidak terlalu besar?
 - [ ] `errors` di `index_meta.json` kosong (atau dicatat kenapa).
-- [ ] Kalau muncul `REVIEW: N adegan kena kata kunci dewasa` → periksa, tambahkan ke `adult_scenes.txt` bila perlu, ulangi langkah 3.
+- [ ] Kalau muncul `REVIEW: N adegan kena kata kunci dewasa` → `python -m nekods review --kind adult` (§R), terapkan, ulangi langkah 3.
+- [ ] `index_meta.json` → `quality`:
+  - `en_suspect_start` — baris EN yang tampak terpotong di awal (huruf kecil / koma). Di dataset speech lama, vol0 kehilangan kata pertama di ±311/376 baris; di sini EN dibaca langsung dari naskah, jadi angka ini seharusnya ≈ 0. Kalau besar → kabari Claude.
+  - `no_ja_text` — baris JA tanpa huruf Jepang.
+  - `speech_without_en` — per volume; vol3 mungkin tidak punya EN di CatScene.
+- [ ] `song` → `hint_scenes_top`: adegan yang mungkin berisi lirik (arc penyanyi Maple di vol3). Putuskan lewat `review --kind song`. `♪` saja **bukan** tanda nyanyian.
 
 ## 4. Riset panggilan (untuk lembar relasi)
 
@@ -108,14 +114,85 @@ python -m nekods sample --n 10 --lang en
 - [ ] Baca `sample_ja.md`: 20 percakapan per karakter. Tulis catatan di baris "catatan review".
 - [ ] Pola masalah berulang (mis. jendela memotong di tengah lelucon, rujukan visual) → kabari Claude untuk menyesuaikan aturan, lalu ulangi langkah 5–7.
 
-## 8. Setelah lolos
+## 8. Label emosi
 
-- [ ] Commit **hanya**: `config/speakers.json`, `config/adult_scenes.txt`, `config/adult_keywords.txt`, `dataset/chat_v2/build_report.md` (salin ke `docs/reports/` bila folder `dataset/` diabaikan).
+Pakai model yang **jelas lebih kuat** dari kandidat brain (mis. Qwen2.5-14B/32B lokal, atau server OpenAI-compatible). Bisa dihentikan & dilanjutkan (cache di `dataset/chat_v2/cache/`).
+
+```powershell
+python -m nekods label-emotions --model qwen2.5:14b --limit 30     # uji coba dulu
+python -m nekods label-emotions --model qwen2.5:14b                # semua
+```
+
+- [ ] Buka `review/emotion.html` (§R): yang keyakinannya ≤ 3 + 7% acak. Salah → pilih emosi yang benar; tidak bisa ditentukan → **Salah/buang** (ditandai `needs_relabel`).
+- [ ] > 10% salah pada sampel acak → kabari Claude untuk memperbaiki prompt, lalu ulangi.
+
+## 9. Terjemahan EN → ID (bahasa sehari-hari)
+
+Prasyarat: `config/relations.json` sudah terisi dari lembar relasi (panggilan & register). Opsional: contoh emas `config/gold_id/<karakter>.jsonl` (`{"en": "...", "id": "..."}` per baris, 10–20 per karakter) — paling berpengaruh ke gaya.
+
+```powershell
+python -m nekods translate-id --model qwen2.5:14b --chars chocola --limit 20   # uji coba satu karakter
+python -m nekods translate-id --model qwen2.5:14b                              # semua (bisa dilanjutkan)
+```
+
+- [ ] Buka `review/translation.html`: semua yang ditandai cek otomatis (baku, `Anda`, panggilan salah, panjang aneh, bahasa lain) + 10% acak. Tiap baris menampilkan EN + JA di atas isian ID — perbaiki langsung lalu **Simpan perbaikan (E)**.
+- [ ] Terapkan + ±20% user turn dibuat seperti ketikan chat: `python -m nekods apply-review --decisions <file> --noise 0.2`
+- Hanya percakapan yang sudah direview yang ditandai `usable` untuk training.
+
+## 10. Audio Vol. 3 yang tidak tertranskrip / tidak terpasang
+
+Builder vol3 lama mencocokkan ogg ke naskah dengan Whisper + Hungarian; ogg yang tak punya pasangan dibuang tanpa catatan, dan `vad_filter` Whisper bisa membuat nyanyian jadi transkrip kosong.
+
+```powershell
+python -m nekods vol3-audio --raw D:\dekstop-pet-ai\dataset\vol3\_raw_dump --vol3-out D:\dekstop-pet-ai\dataset\vol3\gpt_sovits
+```
+
+- [ ] `review/vol3_audio_stats.json`: berapa `unmatched`, berapa `asr_empty`.
+- [ ] Buka `review/vol3_audio.html` (ada pemutar audio; file disalin ke `review/audio_vol3/`). Label: `speech` / `song` / `nonverbal` / `wrong_match` / `unknown`; untuk `speech`, perbaiki teks JA bila perlu.
+- [ ] Terapkan → `review/vol3_audio_overrides.json` (dipakai rebuild speech; `song` dikeluarkan dari TTS bicara).
+
+## 11. Dataset speech (GPT-SoVITS)
+
+Lihat bagian **Speech** di bawah (ditambahkan bersama `nekods/speech.py`).
+
+## R. Halaman review HTML (untuk semua yang meragukan)
+
+Semua jenis review memakai halaman yang sama: file HTML lokal, **tanpa server, tanpa internet**, data tertanam di file.
+
+```powershell
+python -m nekods review                       # buat semua yang datanya sudah ada
+python -m nekods review --kind address        # atau satu jenis: conversation | adult | address | song | emotion | translation
+```
+
+1. Buka `dataset/chat_v2/review/<jenis>.html` di browser (klik dua kali).
+2. Per item: **Benar (A)** · **Salah/buang (R)** · ubah isian lalu **Simpan perbaikan (E)** · **J/K** = berikutnya/sebelumnya. Kolom *catatan* untuk alasan/sumber (mis. adegan di game).
+3. Keputusan tersimpan otomatis di browser (localStorage). Tetap tekan **Ekspor keputusan** secara berkala → file `decisions_<jenis>_*.json` (cadangan + bahan langkah 4). **Impor** untuk melanjutkan di browser/PC lain.
+4. Terapkan:
+   ```powershell
+   python -m nekods apply-review --decisions decisions_address_....json                 # pratinjau
+   python -m nekods apply-review --decisions decisions_address_....json --write-config  # tulis ke config/
+   ```
+
+| Jenis | Isi | Hasil apply |
+|---|---|---|
+| `conversation` | percakapan dengan peringatan validasi (rujukan visual, konteks) + sampel | buang yang ditolak |
+| `adult` | adegan kena kata kunci dewasa tapi belum ditandai | `config/adult_scenes.txt` |
+| `song` | baris yang mungkin lirik (`song_hint`) | `config/song_lines.txt` (baris/adegan → `kind=song`) |
+| `address` | panggilan/kata ganti hasil `scan-terms` | `config/relations.json` (cadangan `.bak`) |
+| `emotion` | label emosi keyakinan rendah + sampel | label diperbaiki / `needs_relabel` |
+| `translation` | terjemahan ID yang ditandai + sampel | teks diperbaiki, yang ditolak dibuang |
+| `vol3_audio` | ogg vol3 tak terpasang / perlu review | `review/vol3_audio_overrides.json` |
+
+Setelah `adult`/`song` diterapkan → ulangi `index` lalu `build`.
+
+> Halaman review berisi kutipan naskah (dan audio untuk vol3) — **jangan** di-commit, di-upload, atau dibagikan. Folder `dataset/` sudah di-`.gitignore`.
+
+## 12. Setelah lolos
+
+- [ ] Commit **hanya**: `config/speakers.json`, `config/adult_scenes.txt`, `config/adult_keywords.txt`, `config/song_lines.txt`, `config/relations.json`, `config/gold_id/` (bila Anda nyaman — berisi kalimat terjemahan Anda sendiri), `dataset/chat_v2/build_report.md` (salin ke `docs/reports/`).
+- [ ] File keputusan `decisions_*.json` berisi kutipan naskah → simpan lokal (bersama dataset), jangan di-commit.
 - [ ] Simpan `dataset/chat_v2/` di tempat aman (privat). Tag versi, mis. `chat-v2.0`.
 
-## Belum ada (berikutnya)
+## Belum ada
 
-- Label emosi (LLM + cek manual 5–10%).
-- Terjemahan EN→ID + cek otomatis + antrean review (`ID_LANGUAGE_GUIDE.md` §3–4).
-- Perbaikan dataset speech (`is_adult` per adegan, `align_score`, trim/loudness, split held-out).
-- Pembersihan builder lama (`run_pipeline.py`, test rusak, 6 builder per volume).
+- Penggabungan 6 builder speech per volume menjadi satu — butuh data asli untuk diuji; ditunda. Untuk saat ini builder lama tetap menghasilkan WAV + `metadata.list`, lalu `nekods speech` memperbaikinya.

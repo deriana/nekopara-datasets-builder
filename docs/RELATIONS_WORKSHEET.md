@@ -73,6 +73,9 @@ Tujuan: setiap panggilan punya **bukti dari naskah**, bukan tebakan atau ringkas
 
 **TODO riset Shigure:**
 
+> **Petunjuk dari sampel (belum diverifikasi, dari shard speech vol0 — cek di game):** di vol0 Shigure memanggil Kashou `兄さま` (hiragana さま, bukan 兄様 seperti di README HF lama).
+
+
 - [ ] Kata ganti diri (JA) + versi EN resmi → pilih padanan ID
 - [ ] Panggilan ke Kashou (JA / EN) → pilih padanan ID
 - [ ] Panggilan ke tiap karakter: Chocola, Vanilla, Azuki, Maple, Cinnamon, Coconut, Fraise (JA / EN), termasuk akhiran `-chan/-san/様`
@@ -199,6 +202,9 @@ Tujuan: setiap panggilan punya **bukti dari naskah**, bukan tebakan atau ringkas
 
 **TODO riset Azuki:**
 
+> **Petunjuk dari sampel (belum diverifikasi, dari shard speech vol0 — cek di game):** di vol0 Azuki bicara kasar ke kelompok (`オメーら`) — cek padanan ID yang tidak terlalu kasar.
+
+
 - [ ] Kata ganti diri (JA) + versi EN resmi → pilih padanan ID
 - [ ] Panggilan ke Kashou (JA / EN) → pilih padanan ID
 - [ ] Panggilan ke tiap karakter: Shigure, Chocola, Vanilla, Maple, Cinnamon, Coconut, Fraise (JA / EN), termasuk akhiran `-chan/-san/様`
@@ -240,6 +246,11 @@ Tujuan: setiap panggilan punya **bukti dari naskah**, bukan tebakan atau ringkas
 ## Maple
 
 **TODO riset Maple:**
+
+> **Konteks cerita (cek):** Vol. 3 berpusat pada Maple — ia bercita-cita jadi penyanyi tapi minder karena dirinya catgirl. Catat: bagaimana ia bicara soal mimpinya sebelum vs sesudah arc (gengsi, menyangkal, lalu terbuka), siapa yang menyemangatinya (Cinnamon? Kashou?), dan baris lirik nyanyian — lirik **jangan** dimasukkan ke dataset percakapan (tandai lewat `config/song_lines.txt` / review `song`).
+
+- [ ] Adegan kunci arc penyanyi (vol3): ingin jadi penyanyi → minder karena catgirl → titik balik; catat scene_id
+- [ ] Cara Maple menanggapi pujian soal nyanyiannya (sebelum vs sesudah arc)
 
 - [ ] Kata ganti diri (JA) + versi EN resmi → pilih padanan ID
 - [ ] Panggilan ke Kashou (JA / EN) → pilih padanan ID
@@ -283,6 +294,9 @@ Tujuan: setiap panggilan punya **bukti dari naskah**, bukan tebakan atau ringkas
 
 **TODO riset Cinnamon:**
 
+> **Petunjuk dari sampel (belum diverifikasi, dari shard speech vol0 — cek di game):** di vol0 Cinnamon memanggil Coconut `ナッちゃん`.
+
+
 - [ ] Kata ganti diri (JA) + versi EN resmi → pilih padanan ID
 - [ ] Panggilan ke Kashou (JA / EN) → pilih padanan ID
 - [ ] Panggilan ke tiap karakter: Shigure, Chocola, Vanilla, Azuki, Maple, Coconut, Fraise (JA / EN), termasuk akhiran `-chan/-san/様`
@@ -324,6 +338,9 @@ Tujuan: setiap panggilan punya **bukti dari naskah**, bukan tebakan atau ringkas
 ## Coconut
 
 **TODO riset Coconut:**
+
+> **Petunjuk dari sampel (belum diverifikasi, dari shard speech vol0 — cek di game):** di vol0 Coconut memakai `ぼく` untuk diri sendiri dan memanggil Shigure `時雨さま`.
+
 
 - [ ] Kata ganti diri (JA) + versi EN resmi → pilih padanan ID
 - [ ] Panggilan ke Kashou (JA / EN) → pilih padanan ID

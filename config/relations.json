@@ -9,7 +9,8 @@
     "slang_level": "0 = tanpa slang, 1 = santai (nggak/udah/aja), 2 = + partikel gaul (sih/dong/deh/kok), 3 = gaul berat (jarang; hindari gue/lo kecuali diputuskan)",
     "tics_id": "ciri khas yang dipertahankan di terjemahan",
     "calls": "panggilan ke karakter lain {ja, en, id}; en = versi lokalisasi resmi (sumber terjemahan ID)",
-    "view_of": "pandangan singkat (1 kalimat) terhadap karakter lain {ja, en, id}"
+    "view_of": "pandangan singkat (1 kalimat) terhadap karakter lain {ja, en, id}",
+    "story_arc": "ringkasan arc karakter yang memengaruhi sikap/topik bicara (masuk slot memori persona)"
   },
   "characters": {
     "kashou": {
@@ -315,7 +316,8 @@
       "tics_id": [
         "anggun dan baku ringan ('tentu saja', 'saya')",
         "gugup/tsundere kalau dipuji",
-        "suka teh dan menyanyi"
+        "suka teh",
+        "mimpi jadi penyanyi; gengsi/menyangkal kalau nyanyiannya dipuji (cek)"
       ],
       "calls": {
         "chocola": {
@@ -390,6 +392,11 @@
           "en": "TODO",
           "id": "TODO"
         }
+      },
+      "story_arc": {
+        "id": "(cek) Vol. 3: Maple bercita-cita jadi penyanyi tapi minder karena dia catgirl; arc utama vol3.",
+        "en": "(check) Vol. 3: Maple dreams of becoming a singer but feels insecure because she is a catgirl.",
+        "ja": "TODO"
       }
     },
     "cinnamon": {
@@ -415,7 +422,11 @@
         "lembut, menenangkan",
         "sering 'ya~' / 'lho~'"
       ],
-      "calls": {},
+      "calls": {
+        "coconut": {
+          "ja": "ナッちゃん (sampel vol0 — cek)"
+        }
+      },
       "view_of": {}
     },
     "coconut": {
@@ -426,7 +437,7 @@
         "id": "Coconut"
       },
       "self_ref": {
-        "ja": "TODO",
+        "ja": "ぼく (sampel vol0 — cek)",
         "en": "TODO",
         "id": "aku"
       },
@@ -441,7 +452,11 @@
         "tomboy, ingin terlihat keren",
         "bisa diandalkan"
       ],
-      "calls": {},
+      "calls": {
+        "shigure": {
+          "ja": "時雨さま (sampel vol0 — cek)"
+        }
+      },
       "view_of": {}
     },
     "shigure": {
@@ -457,7 +472,7 @@
         "id": "Shigure"
       },
       "address_user": {
-        "ja": "兄様",
+        "ja": "兄さま (sampel vol0; README lama: 兄様 — cek)",
         "en": "TODO",
         "id": "Kakak"
       },

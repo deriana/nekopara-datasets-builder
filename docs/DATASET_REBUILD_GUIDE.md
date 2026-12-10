@@ -245,19 +245,22 @@ Commit builder, sha256 setiap `.scn` sumber, versi alias & `adult_scenes.txt`, k
 
 ## 15. TODO di PC
 
-> Alat untuk semua langkah di bawah sudah ada: paket `nekods/` (`python -m nekods inspect|index|scan-terms|build|validate|sample`). Urutan perintah: [`RUN_ON_PC.md`](RUN_ON_PC.md).
+> Alat untuk semua langkah di bawah sudah ada: paket `nekods/` (`python -m nekods inspect|index|scan-terms|build|validate|sample|review|label-emotions|translate-id|vol3-audio|apply-review`). Urutan perintah: [`RUN_ON_PC.md`](RUN_ON_PC.md).
 
 - [ ] Langkah 0: inspeksi 1 adegan per volume; verifikasi baris Kashou; catat field adegan
 - [ ] Lengkapi tabel alias penutur (`config/speakers.json`) dari nilai unik `entry[0]`
-- [ ] Tulis `scripts/tools/export_script_index.py` (CLI path, satu parser, tanpa filter) → `dataset/script_index.jsonl`
+- [x] Ekspor indeks naskah (CLI path, satu parser PSB + CatScene vol3, tanpa filter) → `nekods index`
 - [ ] `config/adult_scenes.txt` + pola nama yang ditemukan
-- [ ] `scripts/tools/build_conversations.py` (§7) → `dataset/conversations.jsonl`
+- [x] Pembangun percakapan (§7) → `nekods build`
+- [ ] Jalankan `index` + `build` di PC dengan data asli
 - [ ] Tetapkan kebijakan 7.3 (ganti nama vs buang) dan opsi narasi 7.2; catat di manifest
-- [ ] Label emosi + cek manual 5–10%
+- [ ] Label emosi (`nekods label-emotions`) + review `emotion.html`
 - [ ] Split per adegan; sisihkan adegan test untuk `eval/sets/`
-- [ ] `scripts/tools/validate_dataset.py` lolos
+- [ ] `nekods validate` lolos (error = 0)
 - [ ] `build_report.md` + `manifest.json`; baca 20 conv per karakter
 - [ ] (Opsional) data `en` dari `text_en`
+- [ ] Baris lirik (arc penyanyi Maple, vol3) ditandai lewat review `song` → `config/song_lines.txt`
+- [ ] Audio vol3 tak terpasang diaudit (`nekods vol3-audio`)
 - [ ] Simpan dataset sebagai privat; tandai `nekopara-chat-pairs` sebagai usang
 
 ## Indeks issue terkait

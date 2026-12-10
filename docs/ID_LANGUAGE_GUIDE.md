@@ -185,9 +185,9 @@ Catatan teknis: `formal_rate` saat ini dihitung untuk semua persona yang diuji; 
 - [ ] Baca 50 balasan per karakter; catat pola baku/salah panggil
 
 ### Dataset ID
-- [ ] Skrip penerjemah EN→ID (prompt §3) di `scripts/tools/`
-- [ ] Skrip cek otomatis §4 + antrean review (CSV/JSONL: `orig_en, orig_jp, id, flags, review`)
-- [ ] Review: ditandai 100%, lolos 10% acak; ulangi batch bila salah > 10%
+- [x] Penerjemah EN→ID (prompt §3): `nekods translate-id` (bisa dilanjutkan, contoh emas `config/gold_id/<karakter>.jsonl`)
+- [x] Cek otomatis §4 + antrean review → halaman `review/translation.html` (EN + JA di atas tiap isian ID)
+- [ ] Review di PC: ditandai 100%, lolos 10% acak; ulangi batch bila salah > 10%; terapkan dengan `apply-review --noise 0.2`
 - [ ] Tulis data `authored` (§5), termasuk dialog relasi
 - [ ] Gabung ke `conversations.jsonl` (`lang = id`), split mengikuti `scene_id`
 - [ ] Dataset tetap privat (turunan naskah)

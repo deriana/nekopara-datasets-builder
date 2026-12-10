@@ -153,5 +153,169 @@ class NekodsTest(unittest.TestCase):
                 self.assertTrue((out / f).exists(), f)
 
 
+
+class FakeLLM:
+    """Pengganti LLM untuk tes: emosi tetap, terjemahan sederhana (satu baku sengaja)."""
+
+    def chat_json(self, messages):
+        sysmsg = messages[0]["content"]
+        if "annotate" in sysmsg:
+            return {"emotion": "HAPPY", "confidence": 2, "reason": "tes"}
+        turns = json.loads(messages[1]["content"])
+        out = []
+        for t in turns:
+            out.append("Apakah Anda sudah makan?" if t["speaker"] == "Kashou" else "Tuan udah pulang, nya~ Vanilla lagi bantuin di dapur!")
+        return {"id": out}
+
+
+class ReviewPipelineTest(unittest.TestCase):
+    def setUp(self):
+        rules = script_index.AdultRules(patterns=["*#1"], keywords=["こっちに来て"])
+        self.tmp = tempfile.TemporaryDirectory()
+        d = Path(self.tmp.name)
+        (d / "scn").mkdir()
+        (d / "scn" / "test01.scn").write_bytes(build_psb(SCENES))
+        self.records, self.meta = script_index.build_index([("vol1", d / "scn")], rules=rules, song_patterns=[])
+        self.convs, _ = conversations.build(self.records)
+        self.d = d
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_html_renders_and_escapes(self):
+        from nekods import review
+        items = review.conversation_queue(self.convs, sample=1.0)
+        items[0]["context"].append({"label": "x", "text": "</script><b>jahat</b>"})
+        html = review.render_html(items, "conversation")
+        self.assertNotIn("</script><b>", html)
+        self.assertIn('id="queue"', html)
+        self.assertEqual(html.count("<script"), 2)
+
+    def test_emotion_label_queue_apply(self):
+        from nekods import emotion, review
+        stats = emotion.label(self.convs, FakeLLM(), self.d / "emo.jsonl", log=lambda *_: None)
+        self.assertEqual(stats["labelled"], stats["ja_total"])
+        self.assertTrue(all(c["emotion"] == "HAPPY" for c in self.convs if c["lang"] == "en"))  # disalin ke EN
+        items = emotion.queue(self.convs)
+        self.assertTrue(items and all("low_confidence_2" in i["flags"] for i in items))
+        dec = {items[0]["rid"]: {"status": "edit", "values": {"emotion": "SAD"}},
+               items[1]["rid"]: {"status": "reject", "values": {}}}
+        out, cnt = review.apply_conversations(self.convs, dec)
+        self.assertEqual(cnt["emotion_edited"], 1)
+        self.assertEqual(cnt["emotion_rejected"], 1)
+        # resume: cache dipakai, tidak memanggil LLM lagi
+        class Boom:
+            def chat_json(self, m): raise AssertionError("tidak boleh dipanggil")
+        emotion.label(self.convs, Boom(), self.d / "emo.jsonl", log=lambda *_: None)
+
+    def test_translate_checks_and_apply(self):
+        from nekods import review, translate
+        id_convs, stats = translate.translate(self.convs, FakeLLM(), self.d / "tr.jsonl", log=lambda *_: None)
+        self.assertEqual(stats["translated"], len([c for c in self.convs if c["lang"] == "en"]))
+        flags = {f for c in id_convs for fs in c["check_flags"].values() for f in fs}
+        self.assertTrue(any(f.startswith("formal:") for f in flags))
+        self.assertIn("anda", flags)
+        en_by = {c["conv_id"]: c for c in self.convs if c["lang"] == "en"}
+        ja_by = {c["conv_id"]: c for c in self.convs if c["lang"] == "ja"}
+        items = translate.queue(id_convs, en_by, ja_by)
+        self.assertTrue(items)
+        rid = items[0]["rid"]
+        dec = {rid: {"status": "edit", "values": {"msg_0": "udah makan belum?"}}}
+        out, cnt = review.apply_conversations(id_convs, dec)
+        edited = next(c for c in out if f"translation:{c['conv_id']}" == rid)
+        self.assertEqual(edited["messages"][0]["content"], "udah makan belum?")
+        n = translate.add_user_noise(out, ratio=1.0)
+        self.assertGreater(n, 0)
+
+    def test_adult_song_address_queues(self):
+        from nekods import review
+        self.assertIn("vol1/test01#1", self.meta["adult"]["keyword_hits_not_flagged"] + [
+            r["scene_id"] for r in self.records if r["is_adult_scene"]])
+        res = scan_terms.scan(self.records)
+        items = review.address_queue(res, {"characters": {}})
+        rid = next(i["rid"] for i in items if i["ref"]["slot"] == "calls" and i["ref"]["speaker"] == "chocola")
+        rel, applied = review.apply_address({rid: {"status": "edit", "values": {"en": "Vanilla", "id": "Vanilla"}}},
+                                            {i["rid"]: i for i in items}, {"characters": {}})
+        self.assertEqual(rel["characters"]["chocola"]["calls"]["vanilla"]["id"], "Vanilla")
+        # song: tandai satu baris lewat pola -> kind song dan memutus jendela
+        recs, _ = script_index.build_index([("vol1", self.d / "scn")], rules=script_index.AdultRules([], []),
+                                           song_patterns=["vol1/test01/0/2"])
+        self.assertEqual(next(r for r in recs if r["utterance_id"] == "vol1/test01/0/2")["kind"], "song")
+        convs, stats = conversations.build(recs)
+        self.assertEqual(stats["drops"].get("break_song"), 1)
+
+    def test_en_suspect(self):
+        self.assertTrue(script_index.en_suspect(", that's the light switch."))
+        self.assertTrue(script_index.en_suspect("sure is~"))
+        self.assertFalse(script_index.en_suspect("~ ♪ A cold glass of milk"))
+        self.assertFalse(script_index.en_suspect("I'm here."))
+
+
+def build_cst(strs: list[str]) -> bytes:
+    """CatScene sintetis: header + zlib(body); body = 4 uint32 (ke-4 = offset string) + string cp932."""
+    import struct, zlib
+    table = b"\x00".join(x.encode("cp932") for x in strs) + b"\x00"
+    body = struct.pack("<IIII", 0, 0, 0, 0) + table
+    comp = zlib.compress(body)
+    return b"CatScene" + struct.pack("<II", len(comp), len(body)) + comp
+
+
+CST = ["\x010bg BG01", "\x01!嘉祥", "\x01 おはよう、ショコラ", "\x01\x02",
+       "\x01!ショコラ", "\x010pcm A_01_001", "\x01 ご主人様、おはようございますにゃ！", "\x01\x02",
+       "\x01 窓の外は晴れていた。", "\x01\x02",
+       "\x01!メイプル", "\x010pcm C_01_002", "\x01 ♪ラララ～", "\x01\x02"]
+
+
+class CatSceneVol3Test(unittest.TestCase):
+    def test_cst_index_keeps_unvoiced_and_order(self):
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t)
+            (d / "scene01").write_bytes(build_cst(CST))  # tanpa ekstensi, dikenali dari magic
+            recs, meta = script_index.build_index([("vol3", d)], rules=script_index.AdultRules([], []),
+                                                  song_patterns=[])
+            self.assertEqual(meta["errors"], [])
+            self.assertEqual([r["char"] for r in recs], ["kashou", "chocola", "narration", "maple"])
+            self.assertEqual(recs[1]["voice_ids"], ["A_01_001"])
+            self.assertEqual(recs[0]["voice_ids"], [])  # protagonis tak bersuara tetap ada
+            self.assertTrue(recs[3]["song_hint"])
+            self.assertEqual(recs[3]["utterance_id"], "vol3/scene01/0/3")
+            convs, _ = conversations.build(recs)
+            self.assertTrue(any(c["character"] == "chocola" for c in convs))
+
+    def test_vol3_audio_audit_and_apply(self):
+        from nekods import review, vol3_audio
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t)
+            raw, out = d / "raw", d / "gpt"
+            (raw / "voice").mkdir(parents=True)
+            out.mkdir()
+            for n in ("a.ogg", "b.ogg", "c.ogg"):
+                (raw / "voice" / n).write_bytes(b"OggS" + b"\x00" * 20)
+            (raw / "asr_cache.json").write_text(json.dumps({
+                "a.ogg": {"asr_text": "おはようございます", "norm": "", "duration": 2.0},
+                "b.ogg": {"asr_text": "", "norm": "", "duration": 9.5},
+                "c.ogg": {"asr_text": "ご視聴ありがとうございました", "norm": "", "duration": 4.0}}), encoding="utf-8")
+            (out / "matched_report.json").write_text(json.dumps([{"ogg_file": "a.ogg", "voice_id": "A_01_001",
+                "speaker_en": "chocola", "text_jp": "おはようございます", "similarity": 0.9, "duration": 2.0}]))
+            (out / "needs_review.json").write_text(json.dumps([{"ogg_file": "c.ogg", "voice_id": "C_01_002",
+                "speaker_en": "maple", "text_jp": "♪ラララ～", "similarity": 0.1, "duration": 4.0}]))
+            rows, stats = vol3_audio.audit(raw, out)
+            st = {r["ogg_file"]: r for r in rows}
+            self.assertEqual(stats["by_status"], {"matched": 1, "unmatched": 1, "needs_review": 1})
+            self.assertIn("asr_empty", st["b.ogg"]["hints"])
+            self.assertIn("asr_hallucination", st["c.ogg"]["hints"])
+            items = vol3_audio.queue(rows, d / "review" / "audio_vol3", matched_sample=0.0)
+            self.assertEqual([i["ref"]["status"] for i in items], ["unmatched", "needs_review"])
+            self.assertEqual(items[0]["fields"]["label"], "song")  # kosong + panjang -> tebakan nyanyian
+            self.assertTrue((d / "review" / items[0]["audio"]).exists())
+            html = review.render_html(items, "vol3_audio")
+            self.assertIn("audio_vol3/b.ogg", html)
+            res = vol3_audio.apply({items[0]["rid"]: {"status": "accept", "values": {}},
+                                    items[1]["rid"]: {"status": "reject", "values": {}}},
+                                   {i["rid"]: i for i in items})
+            self.assertEqual(res["b.ogg"]["label"], "song")
+            self.assertEqual(res["c.ogg"]["label"], "wrong_match")
+
+
 if __name__ == "__main__":
     unittest.main()

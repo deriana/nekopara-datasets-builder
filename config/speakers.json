@@ -1,24 +1,81 @@
 {
   "_about": "Peta nama penutur di .scn (entry[0] atau voice.name) -> id karakter. Lengkapi dari laporan `python -m nekods inspect` (bagian 'speaker_raw unik'). Penutur yang tidak ada di sini menjadi 'other'.",
   "aliases": {
-    "kashou": ["嘉祥", "水無月嘉祥"],
-    "shigure": ["時雨", "水無月時雨"],
-    "chocola": ["ショコラ"],
-    "vanilla": ["バニラ"],
-    "azuki": ["アズキ"],
-    "maple": ["メイプル"],
-    "cinnamon": ["シナモン"],
-    "coconut": ["ココナツ"],
-    "fraise": ["フレーズ"]
+    "kashou": [
+      "嘉祥",
+      "水無月嘉祥"
+    ],
+    "shigure": [
+      "時雨",
+      "水無月時雨"
+    ],
+    "chocola": [
+      "ショコラ"
+    ],
+    "vanilla": [
+      "バニラ"
+    ],
+    "azuki": [
+      "アズキ"
+    ],
+    "maple": [
+      "メイプル"
+    ],
+    "cinnamon": [
+      "シナモン"
+    ],
+    "coconut": [
+      "ココナツ"
+    ],
+    "fraise": [
+      "フレーズ"
+    ]
   },
   "voice_prefixes": {
-    "chocola": ["cho_"],
-    "vanilla": ["van_"],
-    "maple": ["mei_"],
-    "cinnamon": ["cin_"],
-    "azuki": ["azu_"],
-    "coconut": ["coc_"]
+    "chocola": [
+      "cho_",
+      "a_",
+      "syo_"
+    ],
+    "vanilla": [
+      "van_",
+      "b_",
+      "bani_"
+    ],
+    "maple": [
+      "mei_",
+      "c_"
+    ],
+    "cinnamon": [
+      "cin_",
+      "d_",
+      "shina_"
+    ],
+    "azuki": [
+      "azu_",
+      "e_"
+    ],
+    "coconut": [
+      "coc_",
+      "f_",
+      "koko_"
+    ],
+    "shigure": [
+      "g_",
+      "sigu_"
+    ]
   },
-  "targets": ["chocola", "vanilla", "azuki", "maple", "cinnamon", "coconut", "shigure", "fraise"],
-  "protagonist": "kashou"
+  "targets": [
+    "chocola",
+    "vanilla",
+    "azuki",
+    "maple",
+    "cinnamon",
+    "coconut",
+    "shigure",
+    "fraise"
+  ],
+  "protagonist": "kashou",
+  "_vol3_note": "Vol. 3 (CatScene) memakai voice_id berpola <Huruf>_<bab>_<no>, mis. C_12_196 = maple (dari VOICE_PREFIX_MAP builder vol3).",
+  "_vol0_note": "Vol. 0 memakai voice_id <prefix>_drama_<no>, mis. syo_ = chocola, bani_ = vanilla, sigu_ = shigure (terlihat di shard speech vol0)."
 }
