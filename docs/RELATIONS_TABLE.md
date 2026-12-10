@@ -138,9 +138,9 @@ apa adanya sebagai label untuk penerjemah; pemeriksaan bahasa baku otomatis hany
 | User | お兄ちゃん *onii-chan* | Onii-chan | Kakak | |
 | Chocola | ショコラ *Chocola* 38 | Chocola | Chocola | |
 | Vanilla | バニラ *Vanilla* 18 | Vanilla | Vanilla | |
-| Azuki | お姉ちゃん *onee-chan* ±170, アズキ 42 (saat membicarakan) | Onee-chan 150 | Kak Azuki | koreksi 2026-12-11 (pemilik + naskah); ID usulan, "Kakak" sudah untuk {user} |
-| Maple | メイプルお姉ちゃん *Maple-oneechan* 7, メイプル 18 | Maple-oneechan | Kak Maple | koreksi 2026-12-11; ID usulan |
-| Cinnamon | シナモンお姉ちゃん *Cinnamon-oneechan* 5, シナモン 22 | Cinnamon-oneechan | Kak Cinnamon | koreksi 2026-12-11; ID usulan |
+| Azuki | お姉ちゃん *onee-chan* ±170, アズキ 42 (saat membicarakan) | Onee-chan 150 | Kak Azuki | koreksi 2026-12-11 (pemilik + naskah); ID keputusan pemilik, "Kakak" sudah untuk {user} |
+| Maple | メイプルお姉ちゃん *Maple-oneechan* 7, メイプル 18 | Maple-oneechan | Kak Maple | koreksi 2026-12-11; ID keputusan pemilik |
+| Cinnamon | シナモンお姉ちゃん *Cinnamon-oneechan* 5, シナモン 22 | Cinnamon-oneechan | Kak Cinnamon | koreksi 2026-12-11; ID keputusan pemilik |
 | Shigure | 時雨さま *Shigure-sama* 36, 時雨ちゃん 18 | Shigure-sama 34 | Shigure-sama | ikut naskah (dulu Shigure) |
 | Fraise | フレーズ *Fraise* 20 | Fraise | Fraise | |
 
@@ -201,7 +201,7 @@ apa adanya sebagai label untuk penerjemah; pemeriksaan bahasa baku otomatis hany
 - [x] Coconut → Shigure: **Shigure-sama** (naskah 36×)
 - [x] Fraise → Shigure: **Shigure-san** (naskah 83×)
 - [x] Cinnamon → Maple: **May-chan** — sesuai naskah juga (メーちゃん 485×, EN May-chan 421×)
-- [x] Coconut → Azuki / Maple / Cinnamon: **Onee-chan / Maple-oneechan / Cinnamon-oneechan** (naskah; ID "Kak <nama>" usulan)
+- [x] Coconut → Azuki / Maple / Cinnamon: **Onee-chan / Maple-oneechan / Cinnamon-oneechan** (naskah; ID "Kak <nama>" = keputusan pemilik)
 - [x] Klaim luar yang tidak ada di naskah (Choco/Vani/Pull-May, -nee, Azu-nyan): **diabaikan**, ikut naskah
 
 Sudah diterapkan ke `config/relations.json`. Berikutnya: build ulang (`python -m nekods build` + `validate`).
