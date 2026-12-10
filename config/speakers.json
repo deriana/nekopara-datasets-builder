@@ -1,0 +1,24 @@
+{
+  "_about": "Peta nama penutur di .scn (entry[0] atau voice.name) -> id karakter. Lengkapi dari laporan `python -m nekods inspect` (bagian 'speaker_raw unik'). Penutur yang tidak ada di sini menjadi 'other'.",
+  "aliases": {
+    "kashou": ["嘉祥", "水無月嘉祥"],
+    "shigure": ["時雨", "水無月時雨"],
+    "chocola": ["ショコラ"],
+    "vanilla": ["バニラ"],
+    "azuki": ["アズキ"],
+    "maple": ["メイプル"],
+    "cinnamon": ["シナモン"],
+    "coconut": ["ココナツ"],
+    "fraise": ["フレーズ"]
+  },
+  "voice_prefixes": {
+    "chocola": ["cho_"],
+    "vanilla": ["van_"],
+    "maple": ["mei_"],
+    "cinnamon": ["cin_"],
+    "azuki": ["azu_"],
+    "coconut": ["coc_"]
+  },
+  "targets": ["chocola", "vanilla", "azuki", "maple", "cinnamon", "coconut", "shigure", "fraise"],
+  "protagonist": "kashou"
+}

@@ -245,6 +245,8 @@ Commit builder, sha256 setiap `.scn` sumber, versi alias & `adult_scenes.txt`, k
 
 ## 15. TODO di PC
 
+> Alat untuk semua langkah di bawah sudah ada: paket `nekods/` (`python -m nekods inspect|index|scan-terms|build|validate|sample`). Urutan perintah: [`RUN_ON_PC.md`](RUN_ON_PC.md).
+
 - [ ] Langkah 0: inspeksi 1 adegan per volume; verifikasi baris Kashou; catat field adegan
 - [ ] Lengkapi tabel alias penutur (`config/speakers.json`) dari nilai unik `entry[0]`
 - [ ] Tulis `scripts/tools/export_script_index.py` (CLI path, satu parser, tanpa filter) → `dataset/script_index.jsonl`

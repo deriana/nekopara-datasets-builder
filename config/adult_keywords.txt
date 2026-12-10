@@ -1,0 +1,3 @@
+# Jaring kedua: satu kata kunci per baris (JA/EN). Adegan yang memuat kata ini tetapi
+# TIDAK ada di adult_scenes.txt akan dilaporkan untuk direview (tidak otomatis lolos).
+# Isi sendiri; daftar ini sengaja dikosongkan.

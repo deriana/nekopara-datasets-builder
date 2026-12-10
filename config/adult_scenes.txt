@@ -1,0 +1,5 @@
+# Satu baris = satu scene_id atau pola glob (fnmatch) atas scene_id / nama file .scn.
+# scene_id berbentuk  <vol>/<scn_stem>#<scene_idx>   mis.  vol1/01_05#3
+# Contoh pola:        vol1/*_h*        (semua file vol1 yang namanya mengandung _h)
+#                     vol3/12_03#*     (semua adegan di satu file)
+# Isi dari hasil `python -m nekods inspect` + pengetahuan Anda. Ragu -> masukkan.
