@@ -213,6 +213,17 @@ def cmd_prune(a):
     print(f"-> {path} ({len(keep)} percakapan); yang dibuang: conversations_pruned_out.jsonl")
 
 
+def cmd_export_train(a):
+    from . import export
+    convs = list(read_jsonl(a.out / "conversations.jsonl"))
+    id_path = a.out / "conversations_id.jsonl"
+    if id_path.exists():
+        convs += list(read_jsonl(id_path))
+    m = export.export(convs, a.out / "export", max_tokens=a.max_tokens, allow_draft=not a.strict)
+    print(json.dumps(m, ensure_ascii=False, indent=1))
+    print(f"-> {a.out / 'export'} (train {m['files']['train']['rows']}, validation {m['files']['validation']['rows']})")
+
+
 def cmd_translate(a):
     convs = list(read_jsonl(a.out / "conversations.jsonl"))
     chars = a.chars.split(",") if a.chars else None
@@ -403,6 +414,11 @@ def main(argv=None):
     p.add_argument("--issues", help="hanya alasan tertentu, mis. plot,situation,cut (default semua)")
     p.add_argument("--dry-run", action="store_true")
     p.set_defaults(fn=cmd_prune)
+
+    p = sub.add_parser("export-train", help="percakapan + persona -> export/{train,validation}.jsonl untuk SFT")
+    p.add_argument("--max-tokens", type=int, default=1024, help="buang contoh yang lebih panjang (perkiraan token)")
+    p.add_argument("--strict", action="store_true", help="tolak persona yang masih draf (_draft/_todo)")
+    p.set_defaults(fn=cmd_export_train)
 
     p = sub.add_parser("translate-id", help="terjemahan EN->ID sehari-hari + cek + review/translation.html")
     _add_llm_args(p)

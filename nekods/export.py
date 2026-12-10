@@ -1,0 +1,137 @@
+"""Ekspor percakapan bersih → file training (format `messages` untuk SFT).
+
+- System prompt dirakit dengan fungsi yang SAMA dengan eval (`eval/run_eval.py`: compile_system_prompt,
+  mode relasi dynamic), jadi model dilatih dengan prompt yang identik dengan yang dipakai saat eval/aplikasi.
+- Setiap jawaban karakter diawali tag emosi giliran itu: `[HAPPY] ...` (dari field `emotions`).
+- `{user}` dibiarkan apa adanya; aplikasi menggantinya dengan nama pengguna saat runtime.
+- Contoh few-shot persona TIDAK ikut (hanya untuk eval model dasar).
+- Split `test` tidak pernah diekspor (dipakai set eval).
+"""
+from __future__ import annotations
+
+import hashlib
+import importlib.util
+import json
+import re
+from collections import Counter, defaultdict
+from pathlib import Path
+
+from .common import EMOTIONS, REPO
+
+EVAL_DIR = REPO / "eval"
+PERSONA_DIR = EVAL_DIR / "personas"
+EXPORT_SPLITS = ("train", "validation")
+MAX_SEQ_LENGTH = 1024  # sama dengan notebook (Colab T4)
+_JA = re.compile(r"[぀-ヿ一-鿿＀-￯]")
+
+_run_eval = None
+
+
+def run_eval():
+    """Modul eval/run_eval.py (bukan paket) — dimuat dari path agar prompt-nya satu sumber."""
+    global _run_eval
+    if _run_eval is None:
+        spec = importlib.util.spec_from_file_location("nekods_run_eval", EVAL_DIR / "run_eval.py")
+        _run_eval = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(_run_eval)
+    return _run_eval
+
+
+def persona_status(p: dict | None) -> str:
+    """ok | draft | todo | missing. Persona `todo` (template kosong) tidak boleh dipakai training."""
+    if p is None:
+        return "missing"
+    if not (p.get("role") and p.get("personality") and p.get("first_person") and p.get("address_user_as")):
+        return "todo"
+    if p.get("_todo") or p.get("_draft"):
+        return "draft"
+    return "ok"
+
+
+def load_personas(persona_dir: Path = PERSONA_DIR) -> dict[tuple[str, str], dict]:
+    out = {}
+    for path in sorted(persona_dir.glob("*.*.json")):
+        char, lang = path.stem.split(".", 1)
+        out[(char, lang)] = json.loads(path.read_text(encoding="utf-8"))
+    return out
+
+
+def est_tokens(text: str) -> int:
+    """Perkiraan token Qwen2.5 yang sengaja berlebih: aksara Jepang ±1 token/huruf, lainnya ±1 token/3 huruf."""
+    ja = len(_JA.findall(text))
+    return ja + (len(text) - ja + 2) // 3
+
+
+def to_example(conv: dict, persona: dict) -> dict:
+    ev = run_eval()
+    msgs = conv["messages"]
+    users = [m for m in msgs if m["role"] == "user"]
+    context = "\n".join(m["content"] for m in msgs[-ev.CONTEXT_TURNS:])
+    system = ev.compile_system_prompt(persona, None, "dynamic", context)
+    emos = conv.get("emotions") or []
+    out, k = [{"role": "system", "content": system}], 0
+    for m in msgs:
+        if m["role"] == "assistant":
+            out.append({"role": "assistant", "content": f"[{emos[k]}] {m['content']}"})
+            k += 1
+        else:
+            out.append({"role": "user", "content": m["content"]})
+    n_tok = sum(est_tokens(m["content"]) + 4 for m in out)
+    return {"conv_id": conv["conv_id"], "character": conv["character"], "lang": conv["lang"],
+            "source": conv.get("source"), "split": conv["split"], "n_user": len(users),
+            "est_tokens": n_tok, "messages": out}
+
+
+def export(convs: list[dict], out_dir: Path, personas: dict | None = None,
+           max_tokens: int = MAX_SEQ_LENGTH, allow_draft: bool = True) -> dict:
+    personas = load_personas() if personas is None else personas
+    rows = defaultdict(list)
+    skipped = Counter()
+    persona_use = defaultdict(Counter)
+    for c in convs:
+        split = c.get("split")
+        if split not in EXPORT_SPLITS:
+            skipped[f"split_{split}"] += 1
+            continue
+        emos = c.get("emotions")
+        n_asst = sum(m["role"] == "assistant" for m in c["messages"])
+        if not emos or len(emos) != n_asst or any(e not in EMOTIONS for e in emos):
+            skipped["no_emotions"] += 1
+            continue
+        p = personas.get((c["character"], c["lang"]))
+        st = persona_status(p)
+        persona_use[st][f"{c['character']}.{c['lang']}"] += 1
+        if st in ("missing", "todo") or (st == "draft" and not allow_draft):
+            skipped[f"persona_{st}"] += 1
+            continue
+        ex = to_example(c, p)
+        if ex["est_tokens"] > max_tokens:
+            skipped["too_long"] += 1
+            continue
+        rows[split].append(ex)
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    files = {}
+    for split in EXPORT_SPLITS:
+        path = out_dir / f"{split}.jsonl"
+        data = "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows[split])
+        path.write_text(data, encoding="utf-8")
+        files[split] = {"rows": len(rows[split]), "sha256": hashlib.sha256(data.encode("utf-8")).hexdigest()}
+    every = rows["train"] + rows["validation"]
+    emo = Counter(m["content"][1:m["content"].index("]")] for r in every for m in r["messages"]
+                  if m["role"] == "assistant")
+    manifest = {
+        "files": files,
+        "max_tokens": max_tokens,
+        "skipped": dict(skipped),
+        "per_char_lang": dict(Counter(f"{r['character']}.{r['lang']}" for r in every)),
+        "per_source": dict(Counter(r["source"] for r in every)),
+        "multi_turn": round(sum(r["n_user"] >= 2 for r in every) / max(len(every), 1), 3),
+        "emotions": dict(emo.most_common()),
+        "est_tokens_max": max((r["est_tokens"] for r in every), default=0),
+        "persona_status": {k: dict(v) for k, v in persona_use.items()},
+        "relations_mode": "dynamic",
+        "user_placeholder": "{user}",
+    }
+    (out_dir / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=1), encoding="utf-8")
+    return manifest
