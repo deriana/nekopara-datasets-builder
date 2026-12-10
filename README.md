@@ -56,6 +56,7 @@ Sistem otomasi pipeline dataset TTS Jepang (format **GPT-SoVITS**: Mono, 32000 H
 - `psb_parser.py` — Parser pure-Python untuk format `.scn` (PSB / MDF) tanpa butuh `PsbDecompile.exe`.
 - `make_manifest.py` & `decrypt_offline.py` — Generator manifest XP3 dan dekriptor offline `adlr ^ 0x1A`.
 - `nekods/` — **Rebuild dataset v2** (indeks naskah semua volume termasuk CatScene vol3, percakapan, validasi, label emosi, terjemahan ID, halaman review HTML). Panduan: `docs/RUN_ON_PC.md`.
+- `upcoming_projek/` — Rencana proyek mendatang (mis. mod bahasa Indonesia untuk pemakaian pribadi/portofolio). Hanya dokumen.
 - `plugin_src/` — Source plugin C++ (`krkr_auto_dumper.cpp`) + skrip build DLL.
 
 ---
