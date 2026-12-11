@@ -57,6 +57,18 @@
       "_note": "LoRA 7B yang sama dengan H, GGUF Q3_K_M tanpa imatrix (3,81 GB, scripts/colab_quantize.sh)."
     },
     {
+      "key": "I_chatv3_7b",
+      "model": "nekopara-chatv3-7b",
+      "options": {"temperature": 0.7, "top_p": 0.9, "repeat_penalty": 1.1},
+      "_note": "LoRA chat v3 di Qwen2.5-7B: data JA+EN+ID (1146 train: naskah 654 + 46 rescue, authored 154, TL ID 404), Q4_K_M."
+    },
+    {
+      "key": "I3_chatv3_7b_q3km",
+      "model": "nekopara-chatv3-7b-q3km",
+      "options": {"temperature": 0.7, "top_p": 0.9, "repeat_penalty": 1.1},
+      "_note": "LoRA yang sama dengan I, GGUF Q3_K_M dari ekspor Unsloth (mode cepat)."
+    },
+    {
       "key": "C_qwen3_4b",
       "model": "qwen3:4b",
       "options": {"temperature": 0.7, "top_p": 0.8, "top_k": 20, "repeat_penalty": 1.05}
