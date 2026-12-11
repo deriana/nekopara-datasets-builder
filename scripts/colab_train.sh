@@ -45,7 +45,7 @@ colab exec -s "$SESSION" -f "$SCRIPT" --timeout 0 --env SKIP_INSTALL=1 --env MOD
 # Disimpan di subfolder bertanggal-jam supaya model lama di $OUT (atau run lain hari yang sama) tidak tertimpa.
 DATA_TAG="${DATA_TAG:-chatv2}"   # versi data, mis. chatv3 (JA+EN+ID)
 [ "$SIZE" = 3b ] && TAG="" || TAG="_$SIZE"
-DEST="$OUT/${DATA_TAG}${TAG}_$(date +%F_%H%M)"; PARTS="$DEST/_parts"; mkdir -p "$PARTS"
+DEST="${RESUME_DEST:-$OUT/${DATA_TAG}${TAG}_$(date +%F_%H%M)}"; PARTS="$DEST/_parts"; mkdir -p "$PARTS"
 files=$(colab ls -s "$SESSION" /content/out < /dev/null | tr -d '/' )
 for f in $files; do
   [ -s "$PARTS/$f" ] && continue   # sudah terunduh (jalankan ulang setelah putus: RESUME_DEST=<folder>)
