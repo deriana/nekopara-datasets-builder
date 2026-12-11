@@ -4,9 +4,44 @@
 
 **Prasyarat sebelum mulai:**
 
-- [ ] Dataset v2 selesai di PC (`docs/RUN_ON_PC.md`), terutama `script_index.jsonl` semua volume
-- [ ] `docs/RELATIONS_WORKSHEET.md` terisi → `config/relations.json` (panggilan, kata ganti, register per karakter)
-- [ ] 10–20 contoh emas per karakter di `config/gold_id/<karakter>.jsonl`
+- [x] Dataset v2 selesai di PC (`docs/RUN_ON_PC.md`), terutama `script_index.jsonl` semua volume (33.003 baris)
+- [x] `docs/RELATIONS_WORKSHEET.md` terisi → `config/relations.json` (panggilan, kata ganti, register per karakter; kolom ID sudah diputuskan pemilik)
+- [x] 10–20 contoh emas per karakter di `config/gold_id/<karakter>.jsonl` (15/karakter, disetujui pemilik 2026-12-11)
+
+## 0. Konteks untuk agen mod (ditulis 2026-12-11, setelah TL ID untuk dataset chat)
+
+**Yang bisa dipakai langsung:**
+
+| Aset | Lokasi | Catatan |
+|---|---|---|
+| Indeks semua baris + lokasi | `dataset/chat_v2/script_index.jsonl` | sumber utama mod (lokal) |
+| Kartu gaya ID per karakter | `config/relations.json` (kolom `id`, `register_id`, `slang_level`, `tics_id`, `calls`), `nekods/translate.py` → `Style.card()` | sudah disetujui pemilik |
+| Register & kata baku→santai | `config/id_style.json` | sama untuk mod |
+| Contoh emas | `config/gold_id/*.jsonl` (120 baris, `status: ok`) | lokal (berisi kalimat EN game, di-.gitignore) |
+| Persona ID | `eval/personas/*.id.json` | gambaran karakter; untuk prompt mod cukup kartu gaya |
+| Halaman review + cek | `nekods/review.py`, `translate.check()` | `lingua` sudah terpasang; `ms` dianggap lolos (lihat translate.py) |
+
+Keputusan pemilik yang berlaku juga untuk mod:
+- Chocola/Vanilla memanggil protagonis "Tuan".
+- Coconut dan Shigure memanggil "Kakak".
+- Fraise memanggil "Kak {nama}".
+- Coconut memanggil kakak-kakaknya "Kak Azuki/Kak Maple/Kak Cinnamon".
+- Honorifik antarkarakter (-chan, -san, -sama) dipertahankan, mengikuti `relations.json`.
+
+**Terjemahan chat (442 percakapan) — hanya rujukan, jangan dipakai sebagai teks mod:**
+- Cakupannya kecil, hanya ±1.300 baris dari ±33 ribu baris.
+- Unitnya percakapan Kashou↔karakter. Baris-baris beruntun dari penutur yang sama sudah **digabung** jadi satu giliran, jadi tidak bisa dipetakan balik per baris. Yang bisa dipetakan 1:1 hanya giliran yang berasal dari satu `utterance_id`.
+- Nama Kashou sudah diganti placeholder `{user}`. Di mod harus kembali menjadi "Kashou".
+- Register-nya register chat. Baris Kashou santai seperti obrolan, dan sebagian jawaban diringkas.
+- `conversations_id.jsonl` berisi **noise ketikan sengaja** (±20% giliran user dibuat huruf kecil, disingkat, tanpa tanda baca). Untuk rujukan pakai `dataset/chat_v2/cache/translate_cache.jsonl`, yang bersih sebelum noise, dengan kunci `conv_id` EN.
+
+Pemakaian yang masuk akal: memori terjemahan untuk giliran 1-baris yang cocok persis, dan contoh nada per karakter.
+
+**Agar tidak bentrok dengan pekerjaan dataset/training di repo yang sama:**
+- Kerjakan di worktree atau branch sendiri.
+- Tambahkan modul baru (`nekods/tags.py`, `nekods/vn_translate.py`). Jangan mengubah perilaku `translate.check()`, `export.py`, atau `config/*.json` tanpa persetujuan pemilik, karena ketiganya dipakai pipeline dataset.
+- Simpan keluaran di `dataset/mod_id/` (lokal).
+- Jangan pernah meng-commit teks naskah, `patch.xp3`, atau file game.
 
 ---
 
