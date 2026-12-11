@@ -33,6 +33,21 @@ Run 2 lebih hidup dan lebih "berkarakter" (penanda gaya 22/35 vs 17/35, run 1 te
 `repeat_penalty` lebih tinggi / `num_predict` pendek. Selisih lain masih dalam derau n=35. Kelemahan yang tersisa
 sama: jawaban kadang tidak nyambung dengan konteks (batas model 3B + data kecil).
 
+**Run 3 — base Qwen2.5-7B (2026-12-11, `nekopara-chatv2-7b`)** — `MODEL_SIZE=7b bash scripts/colab_train.sh`, data
+dan resep sama dengan run 2. Training ±20 menit di T4 (total ±55 menit dengan ekspor GGUF + download 4,7 GB).
+eval_loss 2,30 → 2,24 → **2,24** → 2,24 → 2,24 (terbaik = step 126; 3B terbaik 2,35).
+
+| Model | Set | tag_ok | emo_acc | len_ok | lang_leak | markup | repetition | tok/s (RX 6600) |
+|---|---|---|---|---|---|---|---|---|
+| run 2 (3B) | JA | 100 | 25,7 | **100** | 0 | 0 | 2,9 | **55,6** |
+| **run 3 (7B)** | JA | 100 | **51,4** | 85,7 | 0 | 0 | **0** | 17,7 |
+| run 2 (3B) | EN | 100 | 17,1 | 94,3 | 0 | 0 | 2,9 | **57,3** |
+| **run 3 (7B)** | EN | 100 | **42,9** | **100** | 0 | 0 | **0** | 18,2 |
+
+7B jauh lebih tepat menebak emosi (±2× lipat, di luar derau n=35) dan tidak ada jawaban berulang; jawaban EN lebih
+nyambung. Kekurangannya: 5 jawaban JA kepanjangan, 1 salah panggilan (Chocola menyebut "お兄ちゃん"), dan ±3× lebih
+lambat di RX 6600 8 GB (GGUF 4,7 GB, TTFT p95 ±2 detik). Kontekstualitas JA masih belum stabil.
+
 Penanda gaya (panggilan/kata ganti khas) muncul di 17/35 jawaban LoRA chat v2 run 1 — dekat dengan jawaban asli (14/35);
 model dasar memaksakannya di 32/35 karena prompt. emo_acc masih rendah dan n=35 terlalu kecil untuk membedakan model
 (selisih 1 butir = 2,9 poin). Langkah berikut yang masuk akal: EPOCHS=1–2, validation yang tidak didominasi Shigure,

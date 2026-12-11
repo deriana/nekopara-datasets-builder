@@ -33,6 +33,12 @@
       "_note": "LoRA chat v2 run 2 (validation seimbang 44 baris, 2 epoch, eval tiap 1/2 epoch, terbaik = step 170). D:/nekopara_models/qwen2.5/chat_v2_2026-12-11_0913/"
     },
     {
+      "key": "H_chatv2_7b_lora",
+      "model": "nekopara-chatv2-7b",
+      "options": {"temperature": 0.7, "top_p": 0.9, "repeat_penalty": 1.1},
+      "_note": "LoRA chat v2 di base Qwen2.5-7B-Instruct (data & resep sama dengan G). terbaik = step 126. D:/nekopara_models/qwen2.5/chat_v2_7b_2026-12-11_1321/"
+    },
+    {
       "key": "C_qwen3_4b",
       "model": "qwen3:4b",
       "options": {"temperature": 0.7, "top_p": 0.8, "top_k": 20, "repeat_penalty": 1.05}
