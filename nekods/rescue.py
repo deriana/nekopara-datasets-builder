@@ -65,6 +65,23 @@ def split_of(base_id: str) -> str:
     return "train"
 
 
+def scene_splits(convs: list[dict]) -> dict[str, str]:
+    """scene_id -> split yang sudah dipakai percakapan lama (split dibagi per adegan; validate: scene_split_leak)."""
+    return {c["scene_id"]: c["split"] for c in convs if c.get("scene_id") and c.get("split")}
+
+
+def assign_splits(cands: list[dict], existing: dict[str, str]) -> int:
+    """Kandidat ikut split adegannya bila adegan itu sudah punya percakapan; adegan baru dibagi lewat hash scene_id."""
+    n = 0
+    for c in cands:
+        if c.get("review") not in ("claude_ok", "ok"):
+            continue
+        new = existing.get(c["scene_id"]) or split_of(c["scene_id"])
+        n += new != c.get("split")
+        c["split"] = new
+    return n
+
+
 def apply_labels(cands: list[dict], labels: dict) -> dict:
     """Review isi + label emosi oleh Claude. labels: {conv_id JA: {"keep": bool, "emos": [...], "reason": str}}.
     Kembaran EN mengikuti keputusan JA."""
@@ -78,7 +95,7 @@ def apply_labels(cands: list[dict], labels: dict) -> dict:
             emos = lab["emos"]
             assert len(emos) == n_asst and all(e in EMOTIONS for e in emos), (c["conv_id"], emos)
             c.update(review="claude_ok", emotions=list(emos), emotion=emos[-1], emotion_source="claude",
-                     split=split_of(_base(c["conv_id"])))
+                     split=split_of(c["scene_id"]))  # merge() menyelaraskan lagi dengan split adegan yang sudah ada
         else:
             c.update(review="claude_drop", drop_reason=lab.get("reason", ""))
         cnt[f"{c['lang']}_{c['review']}"] += 1
@@ -125,7 +142,13 @@ def apply(cands: list[dict], decisions: dict) -> dict:
 def merge(convs: list[dict], cands: list[dict]) -> tuple[list[dict], dict]:
     """Tambahkan kandidat berstatus ok (JA + kembaran EN) ke dataset; idempoten (conv_id yang sudah ada dilewati)."""
     have = {c["conv_id"] for c in convs}
+    assign_splits(cands, scene_splits([c for c in convs if not c.get("rescue")]))
     add = [{**{k: v for k, v in c.items() if k not in ("review", "drop_reason")},
             "review": "ok", "reviewed_by": "claude+pemilik"}
            for c in cands if c.get("review") == "ok" and c["conv_id"] not in have]
+    # kandidat yang sudah tergabung sebelumnya ikut diselaraskan (split adegan)
+    by_id = {c["conv_id"]: c for c in cands}
+    for c in convs:
+        if c.get("rescue") and c["conv_id"] in by_id:
+            c["split"] = by_id[c["conv_id"]]["split"]
     return convs + add, {"added": len(add), "per_char": dict(Counter(c["character"] for c in add if c["lang"] == "ja"))}
