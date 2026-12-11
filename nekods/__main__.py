@@ -224,6 +224,33 @@ def cmd_export_train(a):
     print(f"-> {a.out / 'export'} (train {m['files']['train']['rows']}, validation {m['files']['validation']['rows']})")
 
 
+def cmd_rescue(a):
+    from collections import Counter
+
+    from . import rescue
+    path = a.out / "rescue" / "candidates.jsonl"
+    if a.build:
+        cands, st = rescue.candidates(list(read_jsonl(a.out / "script_index.jsonl")), rescue.known_utterances(a.out))
+        path.parent.mkdir(parents=True, exist_ok=True)
+        write_jsonl(path, cands)
+        print(json.dumps(st, ensure_ascii=False))
+    cands = list(read_jsonl(path))
+    if a.labels:
+        print(rescue.apply_labels(cands, json.loads(Path(a.labels).read_text(encoding="utf-8"))))
+        write_jsonl(path, cands)
+    if a.review:
+        items = rescue.queue(cands)
+        out = review.write_review(items, _review_path(a, "rescue"), "rescue",
+                                  f"Review percakapan naskah tambahan — {len(items)} item")
+        print(f"review: {out} ({len(items)} item)")
+    if a.merge:
+        cpath = a.out / "conversations.jsonl"
+        convs, st = rescue.merge(list(read_jsonl(cpath)), cands)
+        write_jsonl(cpath, convs)
+        print(st)
+    print(dict(Counter(f"{c['lang']}:{c.get('review')}" for c in cands)))
+
+
 def cmd_gold_id(a):
     from . import gold
     rows = gold.load()
@@ -316,6 +343,14 @@ def cmd_apply(a):
     kind = {"address": "address_term", "song": "song_line", "adult_scene": "adult"}.get(kind, kind)
     print(f"{kind}: {review.summarize(dec)}")
     stamp = f"dari review {kind} {Path(a.decisions).name}"
+    if kind == "rescue":
+        from . import rescue
+        path = a.out / "rescue" / "candidates.jsonl"
+        cands = list(read_jsonl(path))
+        print(rescue.apply(cands, dec))
+        write_jsonl(path, cands)
+        print("lanjut: `python -m nekods rescue --merge`")
+        return
     if kind == "gold_id":
         from . import gold
         rows = gold.load()
@@ -480,6 +515,13 @@ def main(argv=None):
     _add_llm_args(p)
     p.add_argument("--chars", help="batasi karakter, mis. chocola,vanilla")
     p.set_defaults(fn=cmd_translate)
+
+    p = sub.add_parser("rescue", help="kandidat naskah tambahan (aturan build dilonggarkan): build, label, review, merge")
+    p.add_argument("--build", action="store_true", help="bangun ulang rescue/candidates.jsonl")
+    p.add_argument("--labels", type=Path, help="JSON review isi + emosi {conv_id: {keep, emos, reason}}")
+    p.add_argument("--review", action="store_true", help="halaman review/rescue.html untuk pemilik")
+    p.add_argument("--merge", action="store_true", help="gabungkan yang disetujui ke conversations.jsonl")
+    p.set_defaults(fn=cmd_rescue)
 
     p = sub.add_parser("gold-id", help="contoh emas TL ID (config/gold_id): status, review/gold_id.html")
     p.add_argument("--review", action="store_true", help="buat halaman review untuk draf")

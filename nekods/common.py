@@ -17,8 +17,10 @@ EMOTIONS = ["NEUTRAL", "HAPPY", "SHY", "SAD", "ANGRY", "CURIOUS", "SURPRISED"]
 SUGGESTIVE_RE = re.compile(
     r"\b(cock|dick|penis|vagina|clit\w*|nipples?|orgasm\w*|semen|ejaculat\w*|erection|slurp\w*|shlurp\w*|fuck\w*|"
     r"horny|lewd|lecher\w*|pervert\w*|masturbat\w*|sleeping with|sexy|sex|kiss(?:es|ed|ing)?|smooch\w*|in heat|"
-    r"bras?|boob\w*|breasts?|lick\w*|naked|nude|underwear|panties|bath(?:e|ing)? (?:together|with))\b"
-    r"|おちんちん|ペニス|乳首|射精|精液|勃起|セックス|発情|キス|ブラジャー|おっぱい|下着|パンツ|裸|エッチ|えっち|変態|舐め",
+    r"bras?|boob\w*|breasts?|lick\w*|mlem|naked|nude|underwear|panties|bath(?:e|ing)? (?:together|with))\b"
+    r"|おちんちん|ペニス|乳首|射精|精液|勃起|セックス|発情|キス|ブラジャー|おっぱい|下着|パンツ|裸|エッチ|えっち|変態|舐め"
+    # bunyi ciuman/jilatan (vol3/07 lolos filter tanpa ini); れろ hanya bila berdiri sendiri, bukan 入れろ/くれろ
+    r"|(?<![ぁ-ゖァ-ヺ一-龯])れろ|ぢゅる|ちゅぱ",
     re.I)
 
 _RUBY_RE = re.compile(r"\[ruby\s+text=\"[^\"]*\"\]")

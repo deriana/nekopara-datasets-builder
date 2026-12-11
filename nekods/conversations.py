@@ -43,6 +43,9 @@ class Options:
     narration_gap: int = 0
     name_policy: str = "user"  # user ({user}) | replace | drop | keep
     build_en: bool = True
+    # Aturan grup dilonggarkan: pembuka Kashou yang MENYEBUT nama target (mis. 「ショコラ、…」) jelas ditujukan ke
+    # target walau tepat sebelumnya ada karakter lain bicara -> pertukaran pertama dipertahankan.
+    grup_keep_named: bool = False
 
 
 class ProtagonistName:
@@ -168,7 +171,16 @@ def _other_speaker(item, protagonist: str, target: str) -> bool:
     return item is not None and item[1] in ("other", "multi_voice")
 
 
-def _windows(stream: list, target: str, protagonist: str, opts: Options, drops: Counter):
+def _names_target(turn: "Turn", names: set[str]) -> bool:
+    """Ucapan (Kashou) menyebut salah satu nama/panggilan target."""
+    ja = [n for n in names if not n.isascii()]
+    en = [n for n in names if n.isascii() and len(n) >= 3]
+    return any(n in t for t in turn.jp if t for n in ja) or \
+        any(re.search(rf"\b{re.escape(n)}\b", t) for t in turn.en if t for n in en)
+
+
+def _windows(stream: list, target: str, protagonist: str, opts: Options, drops: Counter,
+             target_names: set[str] | None = None):
     """Jendela bergantian protagonis -> target.
 
     Aturan GRUP (review langkah 7, 2026-12-10): bila tepat sebelum ucapan pembuka Kashou ada ucapan karakter
@@ -203,6 +215,9 @@ def _windows(stream: list, target: str, protagonist: str, opts: Options, drops: 
                 close()
             if not cur:
                 grup = _other_speaker(last, protagonist, target)
+                if grup and opts.grup_keep_named and target_names and _names_target(item, target_names):
+                    grup = False
+                    drops["grup_start_kept_named"] += 1
             cur.append(item)
         elif item.char == target:
             if not (cur and cur[-1].char == protagonist):
@@ -258,7 +273,7 @@ def build(records: list[dict], speakers_cfg: dict | None = None, opts: Options |
             continue
         stream = _stream(rows, protagonist, targets, opts, drops)
         for target in sorted(targets):
-            for k, win in enumerate(_windows(stream, target, protagonist, opts, drops)):
+            for k, win in enumerate(_windows(stream, target, protagonist, opts, drops, vocative.names.get(target))):
                 # jawaban yang menyapa karakter lain ("Nuts, ...", "..., Chocola.") -> potong sebelum giliran itu
                 cut = next((i for i, t in enumerate(win) if t.char == target and vocative.addresses(t, target)), None)
                 if cut is not None:
