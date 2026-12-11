@@ -130,7 +130,8 @@ def check(en_conv: dict, id_texts: list[str], style: Style) -> dict:
             f.append("formal:" + ",".join(style.formal_hits(idt)))
         if re.search(r"\bAnda\b", idt):
             f.append("anda")
-        if len(en) >= 15 and not (0.7 <= len(idt) / max(1, len(en)) <= 1.6):
+        # ID santai sering lebih ringkas dari EN (nggak/udah/gitu); hanya rasio ekstrem yang menandakan kalimat hilang
+        if len(en) >= 25 and not (0.55 <= len(idt) / max(1, len(en)) <= 1.8):
             f.append(f"length_ratio_{len(idt) / max(1, len(en)):.2f}")
         if not is_user:
             addr = style.get(ch, "address_user", "id")
@@ -145,8 +146,10 @@ def check(en_conv: dict, id_texts: list[str], style: Style) -> dict:
                     f.append(f"call_mismatch:{other}->{want}")
         if style.avoid_re and style.avoid_re.search(idt):
             f.append("avoid_word")
-        lang = _detect_lang(idt) if len(idt) >= 12 else None
-        if lang and lang not in ("id",):
+        # lingua sering salah menebak ID santai sebagai Melayu (ms): ms dianggap lolos. Kalimat pendek / penuh nama
+        # dan bunyi ("Purrr~", "Vanilla mana?") juga sering tertebak EN, jadi cek bahasa hanya untuk kalimat >= 25 huruf.
+        lang = _detect_lang(idt) if len(idt) >= 25 else None
+        if lang and lang not in ("id", "ms"):
             f.append(f"lang_{lang}")
         if f:
             flags[i] = f
