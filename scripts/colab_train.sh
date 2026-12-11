@@ -36,11 +36,11 @@ if [ "${SMOKE_ONLY:-0}" = 1 ]; then colab stop -s "$SESSION" < /dev/null; exit 0
 echo "== training penuh"
 colab restart-kernel -s "$SESSION" < /dev/null   # buang model uji singkat dari GPU; paket tetap terpasang
 colab exec -s "$SESSION" -f "$SCRIPT" --timeout 0 --env SKIP_INSTALL=1 \
-  --env EPOCHS="${EPOCHS:-3}" --env GGUF="${GGUF:-1}" < /dev/null
+  --env EPOCHS="${EPOCHS:-2}" --env GGUF="${GGUF:-1}" < /dev/null
 
 # Hasil di /content/out: training_meta.json, lora_adapter.zip, gguf.partNN (400 MB) + gguf.sha256, Modelfile.unsloth.
-# Disimpan di subfolder bertanggal supaya model lama di $OUT tidak tertimpa.
-DEST="$OUT/chat_v2_$(date +%F)"; PARTS="$DEST/_parts"; mkdir -p "$PARTS"
+# Disimpan di subfolder bertanggal-jam supaya model lama di $OUT (atau run lain hari yang sama) tidak tertimpa.
+DEST="$OUT/chat_v2_$(date +%F_%H%M)"; PARTS="$DEST/_parts"; mkdir -p "$PARTS"
 files=$(colab ls -s "$SESSION" /content/out < /dev/null | tr -d '/' )
 for f in $files; do
   for try in 1 2 3; do colab download -s "$SESSION" "/content/out/$f" "$PARTS/$f" < /dev/null && break; sleep 5; done

@@ -5,7 +5,7 @@ Isi sama dengan notebooks/train_qwen25_colab.ipynb, tetapi non-interaktif: data 
 scripts/colab_train.sh. Konfigurasi lewat variabel lingkungan (`colab exec --env KEY=VALUE`):
 
   SMOKE=1      uji singkat: 10 step, tanpa simpan GGUF (cek instalasi, data, format)
-  EPOCHS=3     jumlah epoch training penuh
+  EPOCHS=2     jumlah epoch training penuh (eval + simpan tiap setengah epoch, checkpoint terbaik dipakai)
   GGUF=1       simpan GGUF q4_k_m setelah training
   SKIP_INSTALL=1  lewati pip install (sesi yang sama sudah terpasang)
 """
@@ -21,7 +21,7 @@ from pathlib import Path
 
 ENV = os.environ
 SMOKE = ENV.get("SMOKE") == "1"
-EPOCHS = float(ENV.get("EPOCHS", "3"))
+EPOCHS = float(ENV.get("EPOCHS", "2"))
 GGUF = ENV.get("GGUF", "1") == "1" and not SMOKE
 DATA_DIR = Path(ENV.get("DATA_DIR", "/content"))
 WORK = Path(ENV.get("WORK_ROOT", "/content/qwen_nekopara"))
@@ -83,6 +83,10 @@ assert longest <= MAX_SEQ_LENGTH, "contoh terlalu panjang — jalankan ulang exp
 from trl import SFTConfig, SFTTrainer  # noqa: E402
 
 WORK.mkdir(parents=True, exist_ok=True)
+# Eval + simpan tiap setengah epoch: run pertama (3 epoch, eval per epoch) sudah overfit setelah epoch 1.
+steps_per_epoch = -(-len(train_ds) // (BATCH_SIZE * GRAD_ACCUM))
+eval_every = 10 if SMOKE else max(10, steps_per_epoch // 2)
+log(f"{steps_per_epoch} step/epoch, eval + simpan tiap {eval_every} step")
 args = SFTConfig(
     dataset_text_field="text", max_seq_length=MAX_SEQ_LENGTH, dataset_num_proc=2, packing=False,
     per_device_train_batch_size=BATCH_SIZE, per_device_eval_batch_size=BATCH_SIZE,
@@ -91,8 +95,8 @@ args = SFTConfig(
     fp16=not is_bfloat16_supported(), bf16=is_bfloat16_supported(),
     logging_steps=1 if SMOKE else 10, optim="adamw_8bit", weight_decay=0.01, lr_scheduler_type="cosine",
     seed=42, output_dir=str(WORK / "checkpoints"), report_to="none",
-    eval_strategy="steps" if SMOKE else "epoch", eval_steps=10 if SMOKE else None,
-    save_strategy="no" if SMOKE else "epoch", save_total_limit=2,
+    eval_strategy="steps", eval_steps=eval_every,
+    save_strategy="no" if SMOKE else "steps", save_steps=eval_every, save_total_limit=2,
     load_best_model_at_end=not SMOKE, metric_for_best_model="eval_loss", greater_is_better=False,
 )
 trainer = SFTTrainer(model=model, tokenizer=tokenizer, train_dataset=train_ds, eval_dataset=eval_ds, args=args)
@@ -100,8 +104,9 @@ trainer = train_on_responses_only(trainer, instruction_part="<|im_start|>user\n"
                                   response_part="<|im_start|>assistant\n")
 log("mulai training", "(SMOKE 10 step)" if SMOKE else f"({EPOCHS:g} epoch)")
 stats = trainer.train()
-evals = [round(h["eval_loss"], 4) for h in trainer.state.log_history if "eval_loss" in h]
-log(f"selesai: train_loss={stats.metrics['train_loss']:.4f} eval_loss={evals}")
+evals = [(h["step"], round(h["eval_loss"], 4)) for h in trainer.state.log_history if "eval_loss" in h]
+log(f"selesai: train_loss={stats.metrics['train_loss']:.4f} eval_loss(step)={evals} "
+    f"terbaik={trainer.state.best_model_checkpoint}")
 
 # ---------------------------------------------------------------- 4. uji cepat 8 karakter
 FastLanguageModel.for_inference(model)
@@ -125,6 +130,7 @@ log(f"awal dengan tag emosi: {tag_ok}/{len(samples)}")
 # ---------------------------------------------------------------- 5. simpan
 meta = {"base_model": BASE_MODEL, "smoke": SMOKE, "epochs": EPOCHS, "train_rows": len(raw["train"]),
         "validation_rows": len(raw["validation"]), "train_loss": stats.metrics["train_loss"], "eval_loss": evals,
+        "best_checkpoint": trainer.state.best_model_checkpoint,
         "lora_r": LORA_R, "lr": LEARNING_RATE, "effective_batch": BATCH_SIZE * GRAD_ACCUM,
         "probe_tag_ok": f"{tag_ok}/{len(samples)}", "probe": samples, "minutes": round((time.time() - T0) / 60, 1)}
 (WORK / "training_meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
