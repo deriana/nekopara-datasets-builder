@@ -44,9 +44,34 @@ eval_loss 2,30 → 2,24 → **2,24** → 2,24 → 2,24 (terbaik = step 126; 3B t
 | run 2 (3B) | EN | 100 | 17,1 | 94,3 | 0 | 0 | 2,9 | **57,3** |
 | **run 3 (7B)** | EN | 100 | **42,9** | **100** | 0 | 0 | **0** | 18,2 |
 
-7B jauh lebih tepat menebak emosi (±2× lipat, di luar derau n=35) dan tidak ada jawaban berulang; jawaban EN lebih
-nyambung. Kekurangannya: 5 jawaban JA kepanjangan, 1 salah panggilan (Chocola menyebut "お兄ちゃん"), dan ±3× lebih
-lambat di RX 6600 8 GB (GGUF 4,7 GB, TTFT p95 ±2 detik). Kontekstualitas JA masih belum stabil.
+Kekurangan run 3:
+- 5 jawaban JA kepanjangan;
+- 1 salah panggilan (Chocola menyebut "お兄ちゃん");
+- ±3× lebih lambat di RX 6600 8 GB;
+- kontekstualitas JA masih belum stabil.
+
+**Koreksi setelah uji 3 seed (seed 42/7/123, model dari SSD, satu model per waktu).** Tabel di atas hanya memakai
+satu seed. Selisih antar-seed ternyata besar: 3B saja bisa 17–49 di EN. Jadi klaim "emosi 7B ±2× lipat" tidak
+berlaku; selisih sebenarnya ±13 poin.
+
+| Model | emo_acc JA | emo_acc EN | len_ok JA / EN | tok/s | prompt tok/s |
+|---|---|---|---|---|---|
+| qwen2.5:7b tanpa training (1 seed) | 34,3 | 28,6 | 88,6 / 80,0 | 21,1 | 243 |
+| 3B run 2 | 35,2 ± 10,0 | 32,4 ± 15,8 | 99,0 / 95,2 | **58,4** | 374 |
+| **7B Q4_K_M** | **48,5 ± 10,3** | **45,7 ± 2,9** | 93,3 / 95,2 | 18,0 | 230 |
+| 7B Q3_K_M (tanpa imatrix) | 38,1 ± 6,6 | 40,0 ± 5,7 | **96,2 / 98,1** | 31,7 | 238 |
+| 7B IQ4_XS (1 seed) | 37,1 | 28,6 | 94,3 / 97,1 | 31,6 | **37** ❌ |
+
+Kesimpulan:
+- **Format.** Semua model hasil training mendapat tag_ok 100 dan markup 0 di semua seed. Base tanpa training tidak.
+- **7B Q4_K_M dibanding 3B.** Emosi 7B lebih baik ±13 poin, tetapi 3B ±3× lebih cepat.
+- **Q3_K_M.** ±75% lebih cepat daripada Q4_K_M. Emosinya turun 6–10 poin, tetapi panjang jawabannya lebih rapi. Kandidat
+  "mode cepat".
+- **IQ4_XS gugur.** Proses prompt di Vulkan AMD hanya 37 tok/s, sehingga TTFT p95 mencapai 16 detik.
+- **Pindah ke SSD.** Model Ollama dipindah dari HDD (D:) ke NVMe (E:). Waktu muat 7B turun dari ±58 menjadi ±9 detik.
+  Kecepatan generate tidak berubah, karena model sudah 100% di GPU.
+- **Untuk eval berikutnya.** Pakai ≥ 3 seed (`run_eval.py --seed`) dan heldout yang lebih besar
+  (docs/IMPROVEMENT_PLAN.md P2). Ukur kecepatan dengan `eval/bench_speed.py`, satu model per waktu.
 
 Penanda gaya (panggilan/kata ganti khas) muncul di 17/35 jawaban LoRA chat v2 run 1 — dekat dengan jawaban asli (14/35);
 model dasar memaksakannya di 32/35 karena prompt. emo_acc masih rendah dan n=35 terlalu kecil untuk membedakan model

@@ -224,6 +224,17 @@ def cmd_export_train(a):
     print(f"-> {a.out / 'export'} (train {m['files']['train']['rows']}, validation {m['files']['validation']['rows']})")
 
 
+def cmd_gold_id(a):
+    from . import gold
+    rows = gold.load()
+    print(json.dumps(gold.stats(rows), ensure_ascii=False))
+    if a.review:
+        items = gold.queue(rows)
+        out = review.write_review(items, _review_path(a, "gold_id"), "gold_id",
+                                  f"Review contoh emas TL ID — {len(items)} draf")
+        print(f"review: {out} ({len(items)} item)")
+
+
 def cmd_authored(a):
     from . import authored
     rows = authored.load()
@@ -305,6 +316,13 @@ def cmd_apply(a):
     kind = {"address": "address_term", "song": "song_line", "adult_scene": "adult"}.get(kind, kind)
     print(f"{kind}: {review.summarize(dec)}")
     stamp = f"dari review {kind} {Path(a.decisions).name}"
+    if kind == "gold_id":
+        from . import gold
+        rows = gold.load()
+        print(gold.apply(rows, dec, stamp))
+        gold.save(rows)
+        print(f"-> {gold.GOLD_DIR} {gold.stats(rows)}; lanjut: `python -m nekods translate-id`")
+        return
     if kind == "authored":
         from . import authored
         rows = authored.load()
@@ -462,6 +480,10 @@ def main(argv=None):
     _add_llm_args(p)
     p.add_argument("--chars", help="batasi karakter, mis. chocola,vanilla")
     p.set_defaults(fn=cmd_translate)
+
+    p = sub.add_parser("gold-id", help="contoh emas TL ID (config/gold_id): status, review/gold_id.html")
+    p.add_argument("--review", action="store_true", help="buat halaman review untuk draf")
+    p.set_defaults(fn=cmd_gold_id)
 
     p = sub.add_parser("apply-review", help="terapkan keputusan yang diekspor dari halaman review")
     p.add_argument("--decisions", required=True, type=Path)

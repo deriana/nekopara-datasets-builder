@@ -19,8 +19,11 @@ Biaya bukan batasan. Yang membatasi adalah **jumlah dan mutu data**, serta **wak
 | 3B run 2 (`nekopara-chatv2b`) | 25,7 / 17,1 | 100 | emosi sering meleset, 1 jawaban berulang |
 | 7B (`nekopara-chatv2-7b`) | 51,4 / 42,9 | 85,7 | JA kadang tidak nyambung konteks, 5 jawaban JA kepanjangan, 1 salah panggilan |
 
-Kecepatan 7B di RX 6600 adalah 19,5 tok/s, dengan model **100% di GPU**. Jadi 7B lambat karena batas bandwidth
-memori, bukan karena offload ke CPU. Kuantisasi lebih kecil hanya mempercepat sebanding ukurannya (lihat P0).
+Kecepatan 7B di RX 6600 adalah 18–19,5 tok/s, dengan model **100% di GPU**. Jadi 7B lambat karena batas bandwidth
+memori, bukan karena offload ke CPU.
+
+Angka emo_acc di tabel ini berasal dari 1 seed. Dengan 3 seed, nilainya 3B 35/32 dan 7B 48,5/45,7. Lihat
+READY_TO_TRAIN.md.
 
 ## Kenapa datanya sedikit
 
@@ -46,7 +49,19 @@ Sebarannya juga tidak seimbang:
 
 ## Rencana
 
-### P0 — Kuantisasi lebih kecil, tanpa training (sedang jalan)
+### P0 — Kuantisasi lebih kecil, tanpa training (selesai 2026-12-11)
+
+Hasilnya ada di READY_TO_TRAIN.md, bagian "Koreksi setelah uji 3 seed". Ringkasnya:
+
+| Kuantisasi | Kecepatan vs Q4_K_M | emo_acc | Status |
+|---|---|---|---|
+| **Q3_K_M** | ±75% lebih cepat (31,7 tok/s) | 6–10 poin lebih rendah | belum memenuhi syarat terima; dipakai sebagai mode cepat opsional |
+| IQ4_XS | — | — | gugur: proses prompt lambat di Vulkan |
+
+Q4_K_M tetap default. Untuk training berikutnya, `colab_train.sh` bisa langsung mengekspor Q3_K_M juga.
+Imatrix bisa dicoba lagi, tetapi build CUDA llama.cpp butuh lebih dari 1,5 jam di VM T4.
+
+Rencana awal P0 (dipertahankan sebagai catatan):
 - `scripts/colab_quantize.sh` membuat IQ4_XS dan Q3_K_M dari LoRA 7B. Kalibrasi imatrix memakai teks training dan dijalankan di VM Colab.
 - Di PC: ukur tok/s dan eval heldout JA/EN untuk tiap GGUF.
 - **Diterima kalau** emo_acc dan len_ok turun ≤ 1 butir (2,9 poin) dibanding Q4_K_M. Kalau tidak memenuhi, Q4_K_M tetap jadi default.

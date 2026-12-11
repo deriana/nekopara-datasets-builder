@@ -59,8 +59,10 @@ def gold_examples(char: str, n: int = 12) -> list[dict]:
     p = CONFIG / "gold_id" / f"{char}.jsonl"
     if not p.exists():
         return []
-    rows = [r for r in read_jsonl(p) if str(r.get("en", "")).strip() and str(r.get("id", "")).strip()]
-    return rows[:n]  # baris template yang belum diisi dilewati
+    # baris template kosong dilewati; draf Claude (status draft) dan yang ditolak tidak dipakai sampai disetujui pemilik
+    rows = [r for r in read_jsonl(p) if str(r.get("en", "")).strip() and str(r.get("id", "")).strip()
+            and (r.get("status") or "ok") == "ok"]
+    return rows[:n]
 
 
 def build_prompt(en_conv: dict, ja_conv: dict | None, style: Style) -> list[dict]:

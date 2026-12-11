@@ -129,9 +129,10 @@ def check(out: Path) -> list[dict]:
     add(10, "notebook membaca hasil export", nb_ok, "ok" if nb_ok else "masih dataset lama / prompt tertanam")
 
     # 11 (opsional) bahasa Indonesia
-    gold = sum(1 for p in (REPO / "config" / "gold_id").glob("*.jsonl")
-               for r in read_jsonl(p) if r.get("en", "").strip() and r.get("id", "").strip())
-    add(11, "(opsional) terjemahan ID", convs_id, f"contoh emas {gold}, percakapan ID {len(convs_id)}", optional=True)
+    gold = Counter((r.get("status") or "ok") for p in (REPO / "config" / "gold_id").glob("*.jsonl")
+                   for r in read_jsonl(p) if r.get("en", "").strip() and r.get("id", "").strip())
+    gtxt = f"contoh emas disetujui {gold['ok']}" + (f" (+{gold['draft']} draf menunggu review)" if gold["draft"] else "")
+    add(11, "(opsional) terjemahan ID", convs_id, f"{gtxt}, percakapan ID {len(convs_id)}", optional=True)
     return res
 
 
