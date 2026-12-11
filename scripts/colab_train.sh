@@ -38,24 +38,28 @@ if [ "${SMOKE_ONLY:-0}" = 1 ]; then colab stop -s "$SESSION" < /dev/null; exit 0
 echo "== training penuh"
 colab restart-kernel -s "$SESSION" < /dev/null   # buang model uji singkat dari GPU; paket tetap terpasang
 colab exec -s "$SESSION" -f "$SCRIPT" --timeout 0 --env SKIP_INSTALL=1 --env MODEL_SIZE="$SIZE" \
-  --env EPOCHS="${EPOCHS:-2}" --env GGUF="${GGUF:-1}" < /dev/null
+  --env EPOCHS="${EPOCHS:-2}" --env GGUF="${GGUF:-1}" --env GGUF_QUANTS="${GGUF_QUANTS:-q4_k_m,q3_k_m}" < /dev/null
 
-# Hasil di /content/out: training_meta.json, lora_adapter.zip, gguf.partNN (400 MB) + gguf.sha256, Modelfile.unsloth.
+# Hasil di /content/out: training_meta.json, lora_adapter.zip, q_<JENIS>.partNN (400 MB) + q_<JENIS>.sha256 per
+# kuantisasi (GGUF_QUANTS, default Q4_K_M + Q3_K_M), Modelfile.unsloth.
 # Disimpan di subfolder bertanggal-jam supaya model lama di $OUT (atau run lain hari yang sama) tidak tertimpa.
+DATA_TAG="${DATA_TAG:-chatv2}"   # versi data, mis. chatv3 (JA+EN+ID)
 [ "$SIZE" = 3b ] && TAG="" || TAG="_$SIZE"
-DEST="$OUT/chat_v2${TAG}_$(date +%F_%H%M)"; PARTS="$DEST/_parts"; mkdir -p "$PARTS"
-GGUF_NAME="nekopara-qwen2.5-$SIZE-chatv2-Q4_K_M.gguf"
+DEST="$OUT/${DATA_TAG}${TAG}_$(date +%F_%H%M)"; PARTS="$DEST/_parts"; mkdir -p "$PARTS"
 files=$(colab ls -s "$SESSION" /content/out < /dev/null | tr -d '/' )
 for f in $files; do
   for try in 1 2 3; do colab download -s "$SESSION" "/content/out/$f" "$PARTS/$f" < /dev/null && break; sleep 5; done
   [ -f "$PARTS/$f" ] || { echo "download $f gagal — sesi dibiarkan hidup"; exit 1; }
 done
-if ls "$PARTS"/gguf.part* >/dev/null 2>&1; then
-  cat "$PARTS"/gguf.part* > "$DEST/$GGUF_NAME"
-  [ "$(sha256sum "$DEST/$GGUF_NAME" | cut -d' ' -f1)" = "$(cat "$PARTS/gguf.sha256")" ] \
-    || { echo "sha256 GGUF tidak cocok — sesi dibiarkan hidup"; exit 1; }
-fi
+for sha in "$PARTS"/q_*.sha256; do
+  [ -f "$sha" ] || continue
+  q="$(basename "$sha" .sha256)"; q="${q#q_}"
+  dst="$DEST/nekopara-qwen2.5-$SIZE-$DATA_TAG-$q.gguf"
+  cat "$PARTS"/q_"$q".part* > "$dst"
+  [ "$(sha256sum "$dst" | cut -d' ' -f1)" = "$(cat "$sha")" ] || { echo "sha256 $q tidak cocok — sesi dibiarkan hidup"; exit 1; }
+  echo "ok $dst"
+done
 mv "$PARTS"/training_meta.json "$PARTS"/lora_adapter.zip "$DEST"/ 2>/dev/null; mv "$PARTS"/Modelfile.unsloth "$DEST"/ 2>/dev/null
 rm -rf "$PARTS"
-[ "${KEEP:-0}" = 1 ] || colab stop -s "$SESSION" < /dev/null
+[ "${KEEP:-0}" = 1 ] || colab stop -s "$SESSION" < /dev/null || true   # sesi mungkin sudah habis sendiri
 echo "== selesai: $DEST"; ls -la "$DEST"

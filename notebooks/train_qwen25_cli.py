@@ -6,7 +6,7 @@ scripts/colab_train.sh. Konfigurasi lewat variabel lingkungan (`colab exec --env
 
   SMOKE=1      uji singkat: 10 step, tanpa simpan GGUF (cek instalasi, data, format)
   EPOCHS=2     jumlah epoch training penuh (eval + simpan tiap setengah epoch, checkpoint terbaik dipakai)
-  GGUF=1       simpan GGUF q4_k_m setelah training
+  GGUF=1       simpan GGUF setelah training (GGUF_QUANTS, default q4_k_m,q3_k_m)
   SKIP_INSTALL=1  lewati pip install (sesi yang sama sudah terpasang)
   MODEL_SIZE=7b   base Qwen2.5-7B-Instruct (default 3b)
 """
@@ -24,6 +24,8 @@ ENV = os.environ
 SMOKE = ENV.get("SMOKE") == "1"
 EPOCHS = float(ENV.get("EPOCHS", "2"))
 GGUF = ENV.get("GGUF", "1") == "1" and not SMOKE
+# Q3_K_M ±75% lebih cepat di RX 6600 (mode cepat); Q4_K_M kualitas terbaik. Diekspor sekaligus.
+GGUF_QUANTS = [q.strip().lower() for q in ENV.get("GGUF_QUANTS", "q4_k_m,q3_k_m").split(",") if q.strip()]
 DATA_DIR = Path(ENV.get("DATA_DIR", "/content"))
 WORK = Path(ENV.get("WORK_ROOT", "/content/qwen_nekopara"))
 MODEL_SIZE = ENV.get("MODEL_SIZE", "3b").lower()  # 3b | 7b (7B QLoRA masih muat di T4 16 GB)
@@ -114,13 +116,14 @@ log(f"selesai: train_loss={stats.metrics['train_loss']:.4f} eval_loss(step)={eva
 # ---------------------------------------------------------------- 4. uji cepat 8 karakter
 FastLanguageModel.for_inference(model)
 prompts = json.loads((DATA_DIR / "system_prompts.json").read_text(encoding="utf-8"))
-probe = {"ja": "ただいま。今日はちょっと疲れたよ", "en": "I'm home. I'm a little tired today."}
+probe = {"ja": "ただいま。今日はちょっと疲れたよ", "en": "I'm home. I'm a little tired today.",
+         "id": "Aku pulang. Hari ini agak capek."}
 samples, tag_ok = [], 0
 for key in sorted(prompts):
     ch, lang = key.split(".")
     if lang not in probe:
         continue
-    msgs = [{"role": "system", "content": prompts[key].replace("{user}", "ユウ" if lang == "ja" else "Yu")},
+    msgs = [{"role": "system", "content": prompts[key].replace("{user}", {"ja": "ユウ"}.get(lang, "Yu"))},
             {"role": "user", "content": probe[lang]}]
     ids = tokenizer.apply_chat_template(msgs, tokenize=True, add_generation_prompt=True, return_tensors="pt").to("cuda")
     out = model.generate(input_ids=ids, max_new_tokens=80, temperature=0.7, top_p=0.9, do_sample=True)
@@ -154,18 +157,21 @@ else:
         # Checkpoint tidak dipakai lagi (model terbaik sudah dimuat); buang supaya disk cukup untuk
         # model gabungan 16-bit + GGUF f16 sementara (7B: ±15 GB masing-masing).
         shutil.rmtree(WORK / "checkpoints", ignore_errors=True)
-        log("ekspor GGUF q4_k_m ...")
-        model.save_pretrained_gguf(str(WORK / "gguf"), tokenizer, quantization_method="q4_k_m")
+        log("ekspor GGUF", GGUF_QUANTS, "...")
+        model.save_pretrained_gguf(str(WORK / "gguf"), tokenizer, quantization_method=GGUF_QUANTS)
         ggufs = sorted(WORK.rglob("*.gguf"))  # Unsloth menulis ke "<dir>_gguf/", bukan "<dir>/"
-        log("GGUF:", [str(p) for p in ggufs])
-        assert ggufs, "GGUF tidak ditemukan setelah ekspor"
+        log("GGUF:", [f"{p.name} {p.stat().st_size / 1e9:.2f} GB" for p in ggufs])
         import hashlib
-        h = hashlib.sha256()
-        with open(ggufs[0], "rb") as f:
-            for b in iter(lambda: f.read(1 << 24), b""):
-                h.update(b)
-        (out / "gguf.sha256").write_text(h.hexdigest())
-        subprocess.run(["split", "-b", "400M", "-d", str(ggufs[0]), str(out / "gguf.part")], check=True)
+        # Format keluaran sama dengan quantize_cli.py: q_<JENIS>.partNN (400 MB) + q_<JENIS>.sha256
+        for q in GGUF_QUANTS:
+            hit = [p for p in ggufs if q.upper() in p.name.upper()]
+            assert hit, f"GGUF {q} tidak ditemukan setelah ekspor"
+            h = hashlib.sha256()
+            with open(hit[0], "rb") as f:
+                for b in iter(lambda: f.read(1 << 24), b""):
+                    h.update(b)
+            (out / f"q_{q.upper()}.sha256").write_text(h.hexdigest())
+            subprocess.run(["split", "-b", "400M", "-d", str(hit[0]), str(out / f"q_{q.upper()}.part")], check=True)
         for mf in WORK.rglob("Modelfile"):
             shutil.copy(mf, out / "Modelfile.unsloth")
     shutil.copy(WORK / "training_meta.json", out / "training_meta.json")
