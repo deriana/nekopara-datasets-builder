@@ -17,7 +17,8 @@ GPU="${GPU:-T4}"
 QUANTS="${QUANTS:-IQ4_XS,Q3_K_M}"
 EXPORT="${EXPORT:-$REPO/dataset/chat_v2/export}"
 [ -f "$RUN/lora_adapter.zip" ] || { echo "tidak ada $RUN/lora_adapter.zip"; exit 1; }
-NAME="$(basename "$(ls "$RUN"/*-Q4_K_M.gguf | head -1)" -Q4_K_M.gguf)"   # mis. nekopara-qwen2.5-7b-chatv2
+# mis. nekopara-qwen2.5-7b-chatv2 (dari GGUF mana pun yang sudah ada di folder run, atau NAME=...)
+NAME="${NAME:-$(basename "$(ls "$RUN"/*.gguf | head -1)" | sed -E 's/-[A-Z0-9_]+\.gguf$//')}"
 
 if [ "${REUSE:-0}" != 1 ]; then   # REUSE=1: sesi yang masih hidup, file sudah di-upload
   echo "== sesi $SESSION ($GPU)"
