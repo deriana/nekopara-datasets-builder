@@ -17,8 +17,9 @@ GPU="${GPU:-T4}"
 QUANTS="${QUANTS:-IQ4_XS,Q3_K_M}"
 EXPORT="${EXPORT:-$REPO/dataset/chat_v2/export}"
 [ -f "$RUN/lora_adapter.zip" ] || { echo "tidak ada $RUN/lora_adapter.zip"; exit 1; }
-# mis. nekopara-qwen2.5-7b-chatv2 (dari GGUF mana pun yang sudah ada di folder run, atau NAME=...)
-NAME="${NAME:-$(basename "$(ls "$RUN"/*.gguf | head -1)" | sed -E 's/-[A-Z0-9_]+\.gguf$//')}"
+# mis. nekopara-qwen2.5-7b-chatv2 (dari GGUF mana pun yang sudah ada di folder run, atau GGUF_BASE=...).
+# Bukan $NAME: WSL mengisi NAME dengan nama komputer.
+GGUF_BASE="${GGUF_BASE:-$(basename "$(ls "$RUN"/*.gguf | head -1)" | sed -E 's/-[A-Z0-9_]+\.gguf$//')}"
 
 if [ "${REUSE:-0}" != 1 ]; then   # REUSE=1: sesi yang masih hidup, file sudah di-upload
   echo "== sesi $SESSION ($GPU)"
@@ -50,7 +51,7 @@ for f in $(colab ls -s "$SESSION" /content/out < /dev/null | tr -d '/'); do
   [ -f "$PARTS/$f" ] || { echo "download $f gagal — sesi dibiarkan hidup"; exit 1; }
 done
 for q in ${QUANTS//,/ }; do
-  dst="$RUN/$NAME-$q.gguf"
+  dst="$RUN/$GGUF_BASE-$q.gguf"
   cat "$PARTS"/q_"$q".part* > "$dst"
   [ "$(sha256sum "$dst" | cut -d' ' -f1)" = "$(cat "$PARTS/q_$q.sha256")" ] \
     || { echo "sha256 $q tidak cocok — sesi dibiarkan hidup"; exit 1; }
