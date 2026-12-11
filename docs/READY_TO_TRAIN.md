@@ -78,6 +78,35 @@ model dasar memaksakannya di 32/35 karena prompt. emo_acc masih rendah dan n=35 
 (selisih 1 butir = 2,9 poin). Langkah berikut yang masuk akal: EPOCHS=1–2, validation yang tidak didominasi Shigure,
 dan juri/pembaca manusia untuk kualitas persona.
 
+## Run 4 — chat v3 (JA+EN+ID), 2026-12-11/12
+
+`MODEL_SIZE=7b DATA_TAG=chatv3 bash scripts/colab_train.sh` menghasilkan run 4:
+- Data: 1146 train / 66 validation, terdiri dari naskah 654 (termasuk 46 rescue), authored 154, dan TL ID 404.
+- eval_loss: 2,18 → **2,10** → 2,15 → 2,15. Yang terbaik ada di epoch 1. Angka ini tidak bisa dibandingkan dengan run
+  sebelumnya, karena validation-nya sekarang ikut memuat ID.
+- VM Colab terputus saat download. Q4_K_M lalu dibuat ulang dari LoRA lewat `colab_quantize.sh`.
+- Folder: `D:/nekopara_models/qwen2.5/chatv3_7b_2026-12-11_2332/`.
+
+Heldout baru: 38 butir per bahasa, 3 seed. qwen2.5:7b hanya 1 seed.
+
+| Model | emo JA | emo EN | emo ID | len_ok JA / EN / ID | gen tok/s |
+|---|---|---|---|---|---|
+| qwen2.5:7b tanpa training | 34,2 | 26,3 | 23,7 | 86,8 / 78,9 / 92,1 | 21 |
+| **7B v2 Q4 (`nekopara-chatv2-7b`)** | **49,1 ± 9,2** | **47,4 ± 2,7** | **40,4 ± 1,5** | **93,9 / 95,6 / 95,6** | 17,9 |
+| 7B v3 Q4 (`nekopara-chatv3-7b`) | 43,9 ± 3,1 | 35,1 ± 13,0 | 38,6 ± 4,0 | 86,8 / 94,7 / 86,0 | 13,2 |
+| 7B v3 Q3 (`nekopara-chatv3-7b-q3km`) | 34,2 ± 12,1 | 30,7 ± 16,9 | 33,3 ± 6,6 | 88,6 / 88,6 / 78,1 | 21,6 |
+
+**v3 tidak lebih baik daripada v2, jadi v2 tetap default.** Rinciannya:
+- Di JA dan EN, v3 kalah sekitar 5–12 poin emosi, dan jawabannya lebih sering kepanjangan.
+- Di ID, v3 hanya setara v2. Padahal v2 tidak pernah dilatih ID dan hanya mengandalkan persona ID.
+- Gaya ID v3 memang lebih "karakter" (contoh: Chocola menyebut "Azu"), tetapi Maple kadang memakai "aku".
+
+Dugaan penyebabnya belum terbukti:
+- tambahan data terjemahan dan rescue mengencerkan sinyal JA/EN;
+- checkpoint dipilih dengan validation campuran tiga bahasa.
+
+Langkah yang bisa menjawabnya: ablation dengan data yang sama tanpa ID.
+
 ## Definisi "siap training" (cek ini)
 
 Jalankan `python -m nekods ready` (dibuat di langkah A6). Siap kalau **semua** baris hijau:
