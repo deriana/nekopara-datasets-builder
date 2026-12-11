@@ -1,4 +1,4 @@
-"""Training Qwen2.5-3B multi-persona (chat v2) tanpa UI — dijalankan di VM Colab lewat `colab exec`.
+"""Training Qwen2.5 (3B/7B) multi-persona (chat v2) tanpa UI — dijalankan di VM Colab lewat `colab exec`.
 
 Isi sama dengan notebooks/train_qwen25_colab.ipynb, tetapi non-interaktif: data sudah di-upload ke /content
 (train.jsonl, validation.jsonl, system_prompts.json dari `python -m nekods export-train`). Dipanggil oleh
@@ -8,6 +8,7 @@ scripts/colab_train.sh. Konfigurasi lewat variabel lingkungan (`colab exec --env
   EPOCHS=2     jumlah epoch training penuh (eval + simpan tiap setengah epoch, checkpoint terbaik dipakai)
   GGUF=1       simpan GGUF q4_k_m setelah training
   SKIP_INSTALL=1  lewati pip install (sesi yang sama sudah terpasang)
+  MODEL_SIZE=7b   base Qwen2.5-7B-Instruct (default 3b)
 """
 import json
 import os
@@ -25,7 +26,9 @@ EPOCHS = float(ENV.get("EPOCHS", "2"))
 GGUF = ENV.get("GGUF", "1") == "1" and not SMOKE
 DATA_DIR = Path(ENV.get("DATA_DIR", "/content"))
 WORK = Path(ENV.get("WORK_ROOT", "/content/qwen_nekopara"))
-BASE_MODEL = "unsloth/Qwen2.5-3B-Instruct-bnb-4bit"
+MODEL_SIZE = ENV.get("MODEL_SIZE", "3b").lower()  # 3b | 7b (7B QLoRA masih muat di T4 16 GB)
+BASE_MODEL = {"3b": "unsloth/Qwen2.5-3B-Instruct-bnb-4bit",
+              "7b": "unsloth/Qwen2.5-7B-Instruct-bnb-4bit"}[MODEL_SIZE]
 MAX_SEQ_LENGTH, LORA_R, LORA_ALPHA = 1024, 16, 16
 BATCH_SIZE, GRAD_ACCUM, LEARNING_RATE = 2, 4, 2e-4
 TAG_RE = re.compile(r"^\[(NEUTRAL|HAPPY|SHY|SAD|ANGRY|CURIOUS|SURPRISED)\] ")
@@ -148,6 +151,9 @@ else:
     out.mkdir(parents=True)
     shutil.make_archive(str(out / "lora_adapter"), "zip", str(WORK / "lora_adapter"))
     if GGUF:
+        # Checkpoint tidak dipakai lagi (model terbaik sudah dimuat); buang supaya disk cukup untuk
+        # model gabungan 16-bit + GGUF f16 sementara (7B: ±15 GB masing-masing).
+        shutil.rmtree(WORK / "checkpoints", ignore_errors=True)
         log("ekspor GGUF q4_k_m ...")
         model.save_pretrained_gguf(str(WORK / "gguf"), tokenizer, quantization_method="q4_k_m")
         ggufs = sorted(WORK.rglob("*.gguf"))  # Unsloth menulis ke "<dir>_gguf/", bukan "<dir>/"
