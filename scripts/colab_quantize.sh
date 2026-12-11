@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# GGUF kuantisasi lain (default IQ4_XS + Q3_K_M, dengan imatrix) dari LoRA chat v2 yang sudah ada, di GPU Colab.
+# GGUF kuantisasi lain (default IQ4_XS + Q3_K_M) dari LoRA chat v2 yang sudah ada, di Colab.
+# Default tanpa imatrix: IMATRIX=1 butuh build llama.cpp CUDA yang memakan >1,5 jam di VM T4 (2 vCPU).
 #
 #   bash scripts/colab_quantize.sh /mnt/d/nekopara_models/qwen2.5/chat_v2_7b_2026-12-11_1321
 #   QUANTS=Q3_K_S,IQ3_M bash scripts/colab_quantize.sh <folder run>
@@ -18,14 +19,16 @@ EXPORT="${EXPORT:-$REPO/dataset/chat_v2/export}"
 [ -f "$RUN/lora_adapter.zip" ] || { echo "tidak ada $RUN/lora_adapter.zip"; exit 1; }
 NAME="$(basename "$(ls "$RUN"/*-Q4_K_M.gguf | head -1)" -Q4_K_M.gguf)"   # mis. nekopara-qwen2.5-7b-chatv2
 
-echo "== sesi $SESSION ($GPU)"
-colab new -s "$SESSION" --gpu "$GPU" < /dev/null
-colab upload -s "$SESSION" "$RUN/lora_adapter.zip" /content/lora_adapter.zip < /dev/null
-colab upload -s "$SESSION" "$EXPORT/train.jsonl" /content/train.jsonl < /dev/null
+if [ "${REUSE:-0}" != 1 ]; then   # REUSE=1: sesi yang masih hidup, file sudah di-upload
+  echo "== sesi $SESSION ($GPU)"
+  colab new -s "$SESSION" --gpu "$GPU" < /dev/null
+  colab upload -s "$SESSION" "$RUN/lora_adapter.zip" /content/lora_adapter.zip < /dev/null
+  colab upload -s "$SESSION" "$EXPORT/train.jsonl" /content/train.jsonl < /dev/null
+fi
 
 echo "== kuantisasi $QUANTS"
 colab exec -s "$SESSION" -f "$REPO/notebooks/quantize_cli.py" --timeout 0 --env QUANTS="$QUANTS" \
-  --env IMATRIX="${IMATRIX:-1}" < /dev/null
+  --env IMATRIX="${IMATRIX:-0}" < /dev/null
 
 PARTS="$RUN/_qparts"; mkdir -p "$PARTS"
 for f in $(colab ls -s "$SESSION" /content/out < /dev/null | tr -d '/'); do

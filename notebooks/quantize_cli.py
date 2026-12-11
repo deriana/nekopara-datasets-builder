@@ -10,7 +10,7 @@ q_<JENIS>.sha256 + quant_meta.json.
 
 Variabel lingkungan:
   QUANTS=IQ4_XS,Q3_K_M   jenis kuantisasi llama.cpp
-  IMATRIX=1              pakai importance matrix (lebih baik untuk 3-4 bit)
+  IMATRIX=1              pakai importance matrix (lebih baik untuk 3-4 bit; butuh build CUDA yang lama, lihat bawah)
   IMATRIX_CHUNKS=150     jumlah potongan 512 token untuk imatrix
   SKIP_INSTALL=1         lewati pip install
 """
@@ -48,14 +48,17 @@ log(subprocess.run(["nvidia-smi", "--query-gpu=name,memory.total", "--format=csv
 W.mkdir(exist_ok=True)
 
 # ---------------------------------------------------------------- 1. llama.cpp (CUDA, hanya alat yang dipakai)
-if not (LLAMA / "build/bin/llama-quantize").exists():
+# Build CUDA (untuk imatrix di GPU) butuh >1,5 jam di VM T4 (2 vCPU); build CPU hanya beberapa menit.
+# Jadi IMATRIX=0 memakai build CPU di folder terpisah.
+BUILD = LLAMA / ("build" if IMATRIX else "build-cpu")
+if not (BUILD / "bin/llama-quantize").exists():
     if not LLAMA.exists():
         run(["git", "clone", "--depth", "1", "https://github.com/ggml-org/llama.cpp", LLAMA])
     cuda = ["-DGGML_CUDA=ON", "-DCMAKE_CUDA_ARCHITECTURES=75"] if IMATRIX else []
-    run(["cmake", "-S", LLAMA, "-B", LLAMA / "build", "-DLLAMA_CURL=OFF", *cuda])
-    run(["cmake", "--build", LLAMA / "build", "--config", "Release", "-j", str(os.cpu_count() or 2),
+    run(["cmake", "-S", LLAMA, "-B", BUILD, "-DLLAMA_CURL=OFF", *cuda])
+    run(["cmake", "--build", BUILD, "--config", "Release", "-j", str(os.cpu_count() or 2),
          "--target", "llama-quantize", "llama-imatrix"])
-log("llama.cpp siap")
+log("llama.cpp siap:", BUILD)
 
 # ---------------------------------------------------------------- 2. gabungkan LoRA → 16-bit → GGUF F16
 f16 = W / "model-F16.gguf"
@@ -80,7 +83,7 @@ if not f16.exists():
     shutil.rmtree(merged, ignore_errors=True)
 log(f"F16: {f16.stat().st_size / 1e9:.2f} GB")
 
-bin_ = LLAMA / "build/bin"
+bin_ = BUILD / "bin"
 
 # ---------------------------------------------------------------- 3. imatrix dari teks training (format ChatML)
 imat = W / "imatrix.gguf"
