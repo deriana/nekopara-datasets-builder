@@ -18,7 +18,22 @@ Heldout (35 butir, 8 karakter), prompt + persona sama:
 | qwen2.5:3b (tanpa training) | EN | 77,1 | 5,7 | 77,1 | 0 | 20,0 |
 | **LoRA chat v2** | EN | **100** | 17,1 | 88,6 | **0** | **0** |
 
-Penanda gaya (panggilan/kata ganti khas) muncul di 17/35 jawaban LoRA chat v2 — dekat dengan jawaban asli (14/35);
+**Run 2 (2026-12-11, `nekopara-chatv2b`)** — validation diseimbangkan (44 baris, Shigure 41%), 2 epoch, eval tiap
+setengah epoch: eval_loss 2,44 → 2,37 → 2,36 → 2,35 → 2,35 (tidak overfit; terbaik = step 170), training 8,5 menit.
+
+| Model | Set | tag_ok | emo_acc | len_ok | lang_leak | markup | repetition |
+|---|---|---|---|---|---|---|---|
+| LoRA chat v2 run 1 | JA | 100 | 22,9 | 100 | 0 | 0 | 0 |
+| **LoRA chat v2 run 2** | JA | 100 | **25,7** | 100 | 0 | 0 | 2,9 |
+| LoRA chat v2 run 1 | EN | 100 | 17,1 | 88,6 | 0 | 0 | 0 |
+| **LoRA chat v2 run 2** | EN | 100 | 17,1 | **94,3** | 0 | 0 | 2,9 |
+
+Run 2 lebih hidup dan lebih "berkarakter" (penanda gaya 22/35 vs 17/35, run 1 terlalu sering `[SAD]`), tetapi ada
+2 jawaban berulang (JA Chocola "へへへへ…", EN Shigure "Please forgive me…" berulang) — tahan di inferensi dengan
+`repeat_penalty` lebih tinggi / `num_predict` pendek. Selisih lain masih dalam derau n=35. Kelemahan yang tersisa
+sama: jawaban kadang tidak nyambung dengan konteks (batas model 3B + data kecil).
+
+Penanda gaya (panggilan/kata ganti khas) muncul di 17/35 jawaban LoRA chat v2 run 1 — dekat dengan jawaban asli (14/35);
 model dasar memaksakannya di 32/35 karena prompt. emo_acc masih rendah dan n=35 terlalu kecil untuk membedakan model
 (selisih 1 butir = 2,9 poin). Langkah berikut yang masuk akal: EPOCHS=1–2, validation yang tidak didominasi Shigure,
 dan juri/pembaca manusia untuk kualitas persona.
