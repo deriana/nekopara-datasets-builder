@@ -23,8 +23,12 @@ NAME="${NAME:-$(basename "$(ls "$RUN"/*.gguf | head -1)" | sed -E 's/-[A-Z0-9_]+
 if [ "${REUSE:-0}" != 1 ]; then   # REUSE=1: sesi yang masih hidup, file sudah di-upload
   echo "== sesi $SESSION ($GPU)"
   colab new -s "$SESSION" --gpu "$GPU" < /dev/null
-  colab upload -s "$SESSION" "$RUN/lora_adapter.zip" /content/lora_adapter.zip < /dev/null
-  colab upload -s "$SESSION" "$EXPORT/train.jsonl" /content/train.jsonl < /dev/null
+  up() {  # upload dengan coba ulang (koneksi proxy Colab kadang timeout)
+    for try in 1 2 3 4; do colab upload -s "$SESSION" "$1" "$2" < /dev/null && return 0; echo "upload ulang ($try)"; sleep 15; done
+    echo "upload $1 gagal — sesi dibiarkan hidup"; return 1
+  }
+  up "$RUN/lora_adapter.zip" /content/lora_adapter.zip
+  up "$EXPORT/train.jsonl" /content/train.jsonl
 fi
 
 echo "== kuantisasi $QUANTS"

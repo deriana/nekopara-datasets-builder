@@ -27,8 +27,8 @@ done
 echo "== sesi $SESSION ($GPU)"
 colab new -s "$SESSION" --gpu "$GPU" < /dev/null
 
-for f in train.jsonl validation.jsonl system_prompts.json; do
-  colab upload -s "$SESSION" "$EXPORT/$f" "/content/$f" < /dev/null
+for f in train.jsonl validation.jsonl system_prompts.json; do  # coba ulang: proxy Colab kadang timeout
+  for try in 1 2 3 4; do colab upload -s "$SESSION" "$EXPORT/$f" "/content/$f" < /dev/null && break; sleep 15; done
 done
 
 echo "== uji singkat (install + 10 step)"
@@ -48,7 +48,8 @@ DATA_TAG="${DATA_TAG:-chatv2}"   # versi data, mis. chatv3 (JA+EN+ID)
 DEST="$OUT/${DATA_TAG}${TAG}_$(date +%F_%H%M)"; PARTS="$DEST/_parts"; mkdir -p "$PARTS"
 files=$(colab ls -s "$SESSION" /content/out < /dev/null | tr -d '/' )
 for f in $files; do
-  for try in 1 2 3; do colab download -s "$SESSION" "/content/out/$f" "$PARTS/$f" < /dev/null && break; sleep 5; done
+  [ -s "$PARTS/$f" ] && continue   # sudah terunduh (jalankan ulang setelah putus: RESUME_DEST=<folder>)
+  for try in 1 2 3 4 5; do colab download -s "$SESSION" "/content/out/$f" "$PARTS/$f" < /dev/null && break; sleep 20; done
   [ -f "$PARTS/$f" ] || { echo "download $f gagal — sesi dibiarkan hidup"; exit 1; }
 done
 for sha in "$PARTS"/q_*.sha256; do
