@@ -30,8 +30,8 @@ if [ "${REUSE:-0}" != 1 ]; then   # REUSE=1: sesi yang masih hidup, file sudah d
   # File besar dipecah 20 MB lalu disatukan di VM: upload 150 MB sekaligus berulang kali timeout (2026-12-12).
   up_big() {
     local tmp; tmp="$(mktemp -d)"; split -b 20M -d "$1" "$tmp/p."
-    for p in "$tmp"/p.*; do up "$p" "/content/_up/$(basename "$p")"; done
-    printf 'import glob,hashlib,os\nparts=sorted(glob.glob("/content/_up/p.*"))\nwith open("%s","wb") as o:\n  [o.write(open(p,"rb").read()) for p in parts]\nprint(hashlib.sha256(open("%s","rb").read()).hexdigest())\n[os.remove(p) for p in parts]\n' "$2" "$2" > "$tmp/join.py"
+    for p in "$tmp"/p.*; do up "$p" "/content/_up_$(basename "$p")"; done
+    printf 'import glob,hashlib,os\nparts=sorted(glob.glob("/content/_up_p.*"))\nwith open("%s","wb") as o:\n  [o.write(open(p,"rb").read()) for p in parts]\nprint(hashlib.sha256(open("%s","rb").read()).hexdigest())\n[os.remove(p) for p in parts]\n' "$2" "$2" > "$tmp/join.py"
     local remote; remote="$(colab exec -s "$SESSION" -f "$tmp/join.py" < /dev/null | tail -1 | tr -d '[:space:]')"
     [ "$remote" = "$(sha256sum "$1" | cut -d' ' -f1)" ] || { echo "sha256 $2 di VM tidak cocok"; rm -rf "$tmp"; return 1; }
     rm -rf "$tmp"; echo "ok $2 (disatukan di VM)"
