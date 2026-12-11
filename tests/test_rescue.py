@@ -29,11 +29,11 @@ class GrupNamedTest(unittest.TestCase):
 class RescueFlowTest(unittest.TestCase):
     def cands(self):
         msgs = [{"role": "user", "content": "u"}, {"role": "assistant", "content": "a"}]
-        return [{"conv_id": "s/chocola/r0", "lang": "ja", "character": "chocola", "messages": msgs, "n_exchanges": 1,
+        return [{"conv_id": "s/chocola/r0", "lang": "ja", "character": "chocola", "scene_id": "s", "messages": msgs, "n_exchanges": 1,
                  "rescue": "x", "review": "pending"},
-                {"conv_id": "s/chocola/r0/en", "lang": "en", "character": "chocola", "messages": msgs, "n_exchanges": 1,
+                {"conv_id": "s/chocola/r0/en", "lang": "en", "character": "chocola", "scene_id": "s", "messages": msgs, "n_exchanges": 1,
                  "rescue": "x", "review": "pending"},
-                {"conv_id": "s/maple/r1", "lang": "ja", "character": "maple", "messages": msgs, "n_exchanges": 1,
+                {"conv_id": "s/maple/r1", "lang": "ja", "character": "maple", "scene_id": "s", "messages": msgs, "n_exchanges": 1,
                  "rescue": "x", "review": "pending"}]
 
     def test_flow(self):
