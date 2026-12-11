@@ -219,9 +219,13 @@ def cmd_export_train(a):
     id_path = a.out / "conversations_id.jsonl"
     if id_path.exists():
         convs += list(read_jsonl(id_path))
-    m = export.export(convs, a.out / "export", max_tokens=a.max_tokens, allow_draft=not a.strict)
+    if a.langs:
+        keep = set(a.langs.split(","))
+        convs = [c for c in convs if c["lang"] in keep]
+    out_dir = a.export_dir or a.out / "export"
+    m = export.export(convs, out_dir, max_tokens=a.max_tokens, allow_draft=not a.strict)
     print(json.dumps(m, ensure_ascii=False, indent=1))
-    print(f"-> {a.out / 'export'} (train {m['files']['train']['rows']}, validation {m['files']['validation']['rows']})")
+    print(f"-> {out_dir} (train {m['files']['train']['rows']}, validation {m['files']['validation']['rows']})")
 
 
 def cmd_rescue(a):
@@ -501,6 +505,8 @@ def main(argv=None):
     p = sub.add_parser("export-train", help="percakapan + persona -> export/{train,validation}.jsonl untuk SFT")
     p.add_argument("--max-tokens", type=int, default=1024, help="buang contoh yang lebih panjang (perkiraan token)")
     p.add_argument("--strict", action="store_true", help="tolak persona yang masih draf (_draft/_todo)")
+    p.add_argument("--langs", help="hanya bahasa ini, mis. ja,en (untuk ablation)")
+    p.add_argument("--export-dir", type=Path, help="folder keluaran (default <out>/export)")
     p.set_defaults(fn=cmd_export_train)
 
     p = sub.add_parser("authored", help="percakapan authored (config/authored): status, review HTML, gabung ke dataset")
