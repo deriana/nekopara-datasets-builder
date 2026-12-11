@@ -452,10 +452,15 @@ def main():
                     help="blok [Hubungan]: dynamic (default) | compact | full")
     ap.add_argument("--hardware", default="RX 6600 8GB / Ollama Vulkan")
     ap.add_argument("--notes", default="")
+    ap.add_argument("--seed", type=int, help="ganti seed sampling (default dari models.json); jalankan beberapa seed "
+                                             "untuk melihat seberapa besar selisih yang hanya karena acak")
     args = ap.parse_args()
 
     cfg = json.loads(Path(args.models).read_text(encoding="utf-8"))
     defaults = cfg["defaults"]
+    if args.seed is not None:
+        defaults = {**defaults, "seed": args.seed}
+        args.notes = f"{args.notes} seed={args.seed}".strip()
     cands = cfg["candidates"]
     if args.only:
         keep = set(args.only.split(","))
@@ -524,6 +529,12 @@ def main():
                 w.writeheader()
                 new_file = False
             w.writerow(summary)
+        # Lepas model dari VRAM sebelum kandidat berikutnya: kalau beberapa model tertahan bersamaan di GPU 8 GB,
+        # sebagian layer pindah ke CPU dan tok/s kandidat berikutnya jadi tidak sebanding.
+        try:
+            chat(args.host, cand["model"], [], {}, {**defaults, "keep_alive": 0})
+        except Exception:
+            pass
 
         gates = [("tag_ok", ">=", 95), ("len_ok", ">=", 95), ("lang_leak", "<=", 2),
                  ("think_leak", "<=", 0), ("markup", "<=", 1), ("repetition", "<=", 1), ("truncated", "<=", 1)]

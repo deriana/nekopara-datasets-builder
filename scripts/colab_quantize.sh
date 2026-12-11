@@ -43,5 +43,5 @@ for q in ${QUANTS//,/ }; do
   echo "ok $dst"
 done
 mv "$PARTS/quant_meta.json" "$RUN/"; rm -rf "$PARTS"
-[ "${KEEP:-0}" = 1 ] || colab stop -s "$SESSION" < /dev/null
+[ "${KEEP:-0}" = 1 ] || colab stop -s "$SESSION" < /dev/null || true   # sesi mungkin sudah habis sendiri
 echo "== selesai"; ls -la "$RUN"

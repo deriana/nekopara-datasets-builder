@@ -15,6 +15,12 @@
       "options": {"temperature": 0.7, "top_p": 0.9, "repeat_penalty": 1.1}
     },
     {
+      "key": "A7_qwen25_7b",
+      "model": "qwen2.5:7b",
+      "options": {"temperature": 0.7, "top_p": 0.9, "repeat_penalty": 1.1},
+      "_note": "base 7B tanpa training (pembanding untuk H)"
+    },
+    {
       "key": "B_nekopara_lora_old",
       "model": "nekopara-qwen2.5-3b",
       "options": {"temperature": 0.7, "top_p": 0.9, "repeat_penalty": 1.1},
@@ -37,6 +43,18 @@
       "model": "nekopara-chatv2-7b",
       "options": {"temperature": 0.7, "top_p": 0.9, "repeat_penalty": 1.1},
       "_note": "LoRA chat v2 di base Qwen2.5-7B-Instruct (data & resep sama dengan G). terbaik = step 126. D:/nekopara_models/qwen2.5/chat_v2_7b_2026-12-11_1321/"
+    },
+    {
+      "key": "H2_chatv2_7b_iq4xs",
+      "model": "nekopara-chatv2-7b-iq4xs",
+      "options": {"temperature": 0.7, "top_p": 0.9, "repeat_penalty": 1.1},
+      "_note": "LoRA 7B yang sama dengan H, GGUF IQ4_XS tanpa imatrix (4,25 GB, scripts/colab_quantize.sh)."
+    },
+    {
+      "key": "H3_chatv2_7b_q3km",
+      "model": "nekopara-chatv2-7b-q3km",
+      "options": {"temperature": 0.7, "top_p": 0.9, "repeat_penalty": 1.1},
+      "_note": "LoRA 7B yang sama dengan H, GGUF Q3_K_M tanpa imatrix (3,81 GB, scripts/colab_quantize.sh)."
     },
     {
       "key": "C_qwen3_4b",

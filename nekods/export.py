@@ -99,6 +99,17 @@ def heldout_item(conv: dict) -> dict:
             "reference": conv["messages"][-1]["content"]}
 
 
+def translation_usable(conv: dict) -> bool:
+    """Terjemahan (`source` synthetic_reviewed): boleh dipakai bila sudah diterima/diedit pemilik di
+    review/translation.html, atau lolos semua cek otomatis. Yang ditandai cek tetapi belum direview tidak dipakai —
+    termasuk sebagai butir heldout."""
+    if conv.get("source") != "synthetic_reviewed":
+        return True
+    if conv.get("review") in ("accepted", "edited"):
+        return True
+    return not conv.get("check_flags")
+
+
 def export(convs: list[dict], out_dir: Path, personas: dict | None = None,
            max_tokens: int = MAX_SEQ_LENGTH, allow_draft: bool = True) -> dict:
     personas = load_personas() if personas is None else personas
@@ -107,6 +118,9 @@ def export(convs: list[dict], out_dir: Path, personas: dict | None = None,
     persona_use = defaultdict(Counter)
     heldout = defaultdict(list)
     for c in convs:
+        if not translation_usable(c):
+            skipped["translation_unreviewed"] += 1
+            continue
         split = c.get("split")
         emos = c.get("emotions")
         n_asst = sum(m["role"] == "assistant" for m in c["messages"])

@@ -61,6 +61,18 @@ class ExportTest(unittest.TestCase):
             self.assertEqual(m["skipped"], {"too_long": 1})
         self.assertGreater(export.est_tokens("こんにちは"), export.est_tokens("hello"))
 
+    def test_translation_needs_review_when_flagged(self):
+        tr = lambda cid, split="train", **kw: dict(conv(cid, split), source="synthetic_reviewed", **kw)  # noqa: E731
+        convs = [tr("clean", check_flags={}, review="pending"),                    # lolos cek -> dipakai
+                 tr("flag", check_flags={"1": ["anda"]}, review="pending"),       # ditandai, belum direview
+                 tr("fixed", check_flags={"1": ["anda"]}, review="edited"),       # ditandai, sudah diedit
+                 tr("tflag", split="test", check_flags={"1": ["anda"]}, review="pending")]
+        with tempfile.TemporaryDirectory() as d:
+            m = export.export(convs, Path(d), {("chocola", "id"): PERSONA})
+        self.assertEqual(m["files"]["train"]["rows"], 2)
+        self.assertEqual(m["skipped"], {"translation_unreviewed": 2})
+        self.assertEqual(m["heldout"], {})  # butir uji yang belum direview juga tidak dipakai
+
 
 class ReadyTest(unittest.TestCase):
     def test_empty_dir_not_ready(self):

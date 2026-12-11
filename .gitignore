@@ -55,3 +55,6 @@ Thumbs.db
 eval/outputs/
 *.bak
 *.bak2
+
+# contoh emas TL ID: berisi kalimat EN asli dari game -> tetap lokal
+config/gold_id/*.jsonl

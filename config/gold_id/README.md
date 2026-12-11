@@ -23,5 +23,5 @@ Contoh format (bukan terjemahan sungguhan):
 {"en": "Welcome home, Master! I waited for you, nya.", "id": "Tuan udah pulang! Chocola nungguin dari tadi, nya~", "sumber": "contoh"}
 ```
 
-File ini berisi kalimat terjemahan Anda sendiri; kalimat EN-nya kutipan pendek dari game.
-Commit hanya bila Anda nyaman (lihat `docs/RUN_ON_PC.md` §12).
+File `*.jsonl` di sini berisi kalimat EN asli dari game, jadi **tidak di-commit** (`.gitignore`) dan tetap lokal.
+Hanya README ini yang ada di repo.
