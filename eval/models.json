@@ -69,6 +69,12 @@
       "_note": "Ablation: data v3 tanpa ID (764 train = data v2 + 46 rescue JA/EN), Q4_K_M. Membedakan apakah ID atau rescue yang menurunkan v3."
     },
     {
+      "key": "K_chatv4_7b",
+      "model": "nekopara-chatv4-7b",
+      "options": {"temperature": 0.7, "top_p": 0.9, "repeat_penalty": 1.1},
+      "_note": "chat v4: JA+EN 908 train = ablation (v2 + rescue) + 80 authored ingatan konteks (disetujui pemilik), tanpa ID. Q4_K_M."
+    },
+    {
       "key": "I3_chatv3_7b_q3km",
       "model": "nekopara-chatv3-7b-q3km",
       "options": {"temperature": 0.7, "top_p": 0.9, "repeat_penalty": 1.1},
