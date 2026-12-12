@@ -94,6 +94,22 @@ Rencana awal P0 (dipertahankan sebagai catatan):
 
 **Catatan:** n relation_ok kecil, karena hanya jawaban yang menyebut nama yang dinilai.
 
+**Banding buta pertama, v2 vs v3 (2026-12-12, 60 pasang EN/ID, kunci `compare_key_8d4ff896`):**
+- Rekap: v2 menang 24, seri 17, v3 menang 19. Win-rate v2 **54,2%**, v3 45,8% (seri dihitung setengah).
+- Per jenis soal:
+  - heldout (kalimat dari naskah): v2 8–2;
+  - ingatan: v3 11–7, dengan 16 seri;
+  - relasi: v2 9–6.
+- Per bahasa:
+  - EN: 11–11, dengan 10 seri;
+  - ID: v2 13–8.
+
+Kesimpulan:
+- Penilai sedikit lebih suka v2, terutama di heldout dan ID, sejalan dengan metrik otomatis.
+- v3 sedikit unggul di soal ingatan. Kemungkinan ini datang dari data multi-giliran yang lebih banyak.
+- Selisih keseluruhan masih kecil, jadi v2 tetap default.
+- Syarat "model baru menang ≥ 60%" kini punya pembanding yang jelas: model berikutnya diadu dengan v2.
+
 **Rencana awal P2 (catatan):**
 Saat ini n=35, sehingga selisih satu butir sudah 2,9 poin, dan tidak ada metrik "nyambung konteks".
 
