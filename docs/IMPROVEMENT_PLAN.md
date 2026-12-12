@@ -72,7 +72,29 @@ Rencana awal P0 (dipertahankan sebagai catatan):
   Aturan yang sama dipakai sebagai metrik baru di eval, `address_ok`.
 - `repeat_penalty` 1,15 untuk 3B.
 
-### P2 — Eval yang lebih bisa dipercaya
+### P2 — Eval yang lebih bisa dipercaya (alat selesai 2026-12-12)
+
+**Alat yang sudah ada:**
+- `eval/sets/context_{ja,en,id}.jsonl` (dibuat oleh `eval/make_context_sets.py`). Tiap bahasa berisi 12 soal ingatan dan 6 soal relasi, dijalankan untuk 8 karakter, jadi 144 butir per bahasa. Isinya tanpa teks naskah, sehingga boleh di-commit.
+- Metrik baru:
+  - `memory_ok`: fakta yang disebut 1–2 giliran sebelumnya muncul lagi di jawaban.
+  - `relation_ok`: hanya dinilai bila jawaban menyebut karakter itu, lalu dicek apakah panggilannya sesuai `relations.json`.
+  - `address_ok`: jawaban tidak memakai panggilan-ke-user milik karakter lain.
+- `eval/rescore.py`: menghitung ulang metrik run lama tanpa memanggil model.
+- `eval/compare.py`: banding buta. Perintah `build` membuat `review/compare.html` (A/B diacak, kunci disimpan terpisah). Perintah `score` mengubah pilihan pemilik menjadi win-rate.
+
+**Hasil pertama (seed 42, 144 butir per bahasa):**
+
+| Model | memory_ok JA / EN / ID | relation_ok JA / EN / ID | address_ok JA / EN / ID |
+|---|---|---|---|
+| v2 7B | 25,0 / 27,1 / 42,7 | 100 / 100 / 94,4 | 98,6 / 99,3 / 95,8 |
+| v3 7B | 33,3 / 27,1 / 33,3 | 96,2 / 66,7 / 75,0 | 97,9 / 100 / 99,3 |
+
+**Kelemahan utama sekarang terukur:** model hanya ingat fakta dari obrolan sebelumnya di 25–43% jawaban. Inilah target data P3 (authored konteks).
+
+**Catatan:** n relation_ok kecil, karena hanya jawaban yang menyebut nama yang dinilai.
+
+**Rencana awal P2 (catatan):**
 Saat ini n=35, sehingga selisih satu butir sudah 2,9 poin, dan tidak ada metrik "nyambung konteks".
 
 - Perbesar heldout menjadi sekitar 80 percakapan per bahasa: ambil dari data baru di P3 sebelum di-split.

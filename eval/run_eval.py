@@ -383,13 +383,15 @@ def score_reply(reply: dict, lang: str, expect: dict, persona_id: str | None = N
         "truncated": reply["done_reason"] not in (None, "stop"),
     }
     if expect.get("must_contain_any"):
-        out["memory_ok"] = any(k in body for k in expect["must_contain_any"])
+        out["memory_ok"] = any(k.lower() in body.lower() for k in expect["must_contain_any"])  # "Kuning, ..." juga benar
     if lang == "id":
         out["formal"] = is_formal(body)
     if persona_id:
         out["address_ok"] = address_ok(body, persona_id, lang)
     target = expect.get("must_mention_char")
-    if target and persona_id and target != persona_id:
+    if target and persona_id and target != persona_id and _mention_re(target).search(body):
+        # hanya dinilai bila jawaban memang menyebut karakter itu: "Dia baik" tanpa nama itu wajar, bukan salah.
+        # Yang diukur: panggilan yang dipakai sesuai relations.json (Chocola -> "Maple-chan", bukan "Maple").
         out["relation_ok"] = expected_call(persona_id, target, lang).lower() in body.lower()
     return out
 
