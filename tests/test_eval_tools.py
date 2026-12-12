@@ -57,5 +57,18 @@ class CompareScoreTest(unittest.TestCase):
         self.assertEqual(res["per_kategori"]["mem"], {"m1": 1})
 
 
+class CompareTextTest(unittest.TestCase):
+    def test_from_text(self):
+        txt = ("#1  chocola · id · memory   [compare:q:0]\nA: x\nB: y\npilih: a\n\n"
+               "#2  maple · en · heldout   [compare:q:1]\npilih: S\n\n"
+               "#3  azuki · id · relation   [compare:q:2]\npilih: \n")
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "isian.txt"
+            p.write_text(txt, encoding="utf-8")
+            dec = compare.from_text(p)
+        self.assertEqual(dec, {"compare:q:0": {"status": "accept", "values": {"pick": "A"}},
+                               "compare:q:1": {"status": "edit", "values": {"pick": "="}}})
+
+
 if __name__ == "__main__":
     unittest.main()

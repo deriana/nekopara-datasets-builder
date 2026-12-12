@@ -94,9 +94,49 @@ def build(a_dirs: list[Path], b_dirs: list[Path], sets: list[Path], n: int, seed
     return out
 
 
+QUEUE = REPO / "dataset/chat_v2/review/compare.jsonl"
+TEXT = REPO / "dataset/chat_v2/review/compare_isian.txt"
+
+
+def to_text(queue: Path = QUEUE, out: Path = TEXT) -> Path:
+    """Versi isian ringkas halaman banding buta: tiap pasang diisi A / B / S di baris `pilih:`."""
+    items = [json.loads(l) for l in queue.read_text(encoding="utf-8").splitlines() if l.strip()]
+    lines = ["# Banding buta — isi baris 'pilih:' dengan A, B, atau S (sama saja). Simpan, lalu kirim file ini.",
+             "# Pilih jawaban yang lebih nyambung dengan obrolan dan lebih terasa karakternya.", ""]
+    for n, it in enumerate(items, 1):
+        lines.append(f"#{n}  {it['title'].rsplit(' · ', 1)[0]}   [{it['rid']}]")
+        for c in it["context"]:
+            lines.append(f"{c['label']}: {c['text']}")
+        lines += ["pilih: ", ""]
+    out.write_text("\n".join(lines), encoding="utf-8")
+    print(f"{len(items)} pasang -> {out}")
+    return out
+
+
+def from_text(path: Path) -> dict:
+    """Isian ringkas -> keputusan (format sama dengan ekspor halaman review)."""
+    import re
+    dec, rid = {}, None
+    for line in path.read_text(encoding="utf-8").splitlines():
+        m = re.match(r"#\d+\s.*\[(compare:[^\]]+)\]", line)
+        if m:
+            rid = m.group(1)
+        elif line.lower().startswith("pilih:") and rid:
+            v = line.split(":", 1)[1].strip().upper()[:1]
+            if v in ("A", "B", "S"):
+                pick = "=" if v == "S" else v
+                dec[rid] = {"status": {"A": "accept", "B": "reject", "=": "edit"}[pick], "values": {"pick": pick}}
+            rid = None
+    return dec
+
+
 def score(decisions: Path) -> dict:
-    dec = json.loads(decisions.read_text(encoding="utf-8"))
-    dec = dec.get("decisions", dec)
+    if decisions.suffix == ".txt":
+        dec = from_text(decisions)
+        print(f"{len(dec)} pilihan terbaca dari isian")
+    else:
+        dec = json.loads(decisions.read_text(encoding="utf-8"))
+        dec = dec.get("decisions", dec)
     qids = {rid.split(":")[1] for rid in dec if rid.startswith("compare:")}
     res = {}
     for qid in qids:
@@ -128,7 +168,9 @@ if __name__ == "__main__":
     b.add_argument("--sets", nargs="+", type=Path, required=True)
     b.add_argument("--n", type=int, default=60)
     b.add_argument("--seed", type=int, default=3)
-    s = sub.add_parser("score")
+    s = sub.add_parser("score", help="--decisions: JSON ekspor halaman, atau isian .txt")
     s.add_argument("--decisions", type=Path, required=True)
+    sub.add_parser("text", help="tulis isian ringkas dari halaman banding buta terakhir")
     a = ap.parse_args()
-    build(a.a, a.b, a.sets, a.n, a.seed) if a.cmd == "build" else score(a.decisions)
+    {"build": lambda: build(a.a, a.b, a.sets, a.n, a.seed), "score": lambda: score(a.decisions),
+     "text": to_text}[a.cmd]()
