@@ -101,6 +101,12 @@ TEXT = REPO / "dataset/chat_v2/review/compare_isian.txt"
 def to_text(queue: Path = QUEUE, out: Path = TEXT) -> Path:
     """Versi isian ringkas halaman banding buta: tiap pasang diisi A / B / S di baris `pilih:`."""
     items = [json.loads(l) for l in queue.read_text(encoding="utf-8").splitlines() if l.strip()]
+    if out.exists():  # isian lama (berisi pilihan pemilik, bahan DPO) jangan ditimpa: simpan dengan qid-nya
+        import re
+        old = re.search(r"\[compare:([0-9a-f]+):", out.read_text(encoding="utf-8"))
+        new_q = items[0]["rid"].split(":")[1] if items else None
+        if old and old.group(1) != new_q:
+            out.replace(out.with_name(f"compare_isian_{old.group(1)}.txt"))
     lines = ["# Banding buta — isi baris 'pilih:' dengan A, B, atau S (sama saja). Simpan, lalu kirim file ini.",
              "# Pilih jawaban yang lebih nyambung dengan obrolan dan lebih terasa karakternya.", ""]
     for n, it in enumerate(items, 1):

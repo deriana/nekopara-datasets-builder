@@ -126,6 +126,27 @@ Kesimpulan:
   dibedakan dari kebetulan.
 - v2 tetap default. Untuk ID, v2 (persona ID, tanpa training ID) sudah setara v3.
 
+## Run 5 — chat v4: data ingatan konteks (2026-12-12)
+
+Data: JA+EN, 908 train / 60 validation. Isinya data ablation (v2 + rescue) ditambah **80 percakapan authored ingatan
+konteks** yang disetujui pemilik. Tanpa ID.
+- Dibuat dengan `export-train --langs ja,en --export-dir dataset/chat_v2/export_v4`.
+- eval_loss 2,08 → **1,99** → 2,00 → 1,99. Yang terbaik ada di epoch 1.
+- Folder: `D:/nekopara_models/qwen2.5/chatv4_7b_2026-12-12_1157/`, nama di Ollama `nekopara-chatv4-7b`.
+
+| Model | memory_ok JA / EN / ID | emo heldout JA (3 seed) | emo heldout EN (3 seed) | len_ok heldout JA / EN |
+|---|---|---|---|---|
+| v2 | 25,0 / 27,1 / 42,7 | 49,1 ± 9,2 | 47,4 ± 2,7 | 93,9 / 95,6 |
+| v3 | 33,3 / 27,1 / 33,3 | 43,9 ± 3,1 | 35,1 ± 13,0 | 86,8 / 94,7 |
+| **v4** | **60,4 / 72,9 / 76,0** | **49,1 ± 4,0** | 43,0 ± 8,5 | **98,3 / 97,4** |
+
+**Ingatan konteks naik 2–3 kali lipat di ketiga bahasa**, termasuk ID yang tidak dilatih. Emosi JA tetap, emosi EN
+berada di dalam derau, dan panjang jawaban lebih rapi.
+
+Catatan kejujuran: soal ingatan di eval berpola sama dengan data latih, yaitu fakta disebut lalu ditanyakan. Faktanya
+berbeda dan sudah dicek tidak bocor, tetapi bisa jadi model juga belajar polanya. Karena itu banding buta v4 vs v2
+(`compare_key_cf0a51d9`, berisi heldout EN dan set konteks EN/ID) adalah penentunya. Syarat jadi default: menang ≥ 60%.
+
 ## Definisi "siap training" (cek ini)
 
 Jalankan `python -m nekods ready` (dibuat di langkah A6). Siap kalau **semua** baris hijau:
