@@ -147,6 +147,20 @@ Catatan kejujuran: soal ingatan di eval berpola sama dengan data latih, yaitu fa
 berbeda dan sudah dicek tidak bocor, tetapi bisa jadi model juga belajar polanya. Karena itu banding buta v4 vs v2
 (`compare_key_cf0a51d9`, berisi heldout EN dan set konteks EN/ID) adalah penentunya. Syarat jadi default: menang ≥ 60%.
 
+**Banding buta v4 vs v2 (60 pasang).** Pilihan disimpan di `review/decisions_compare_cf0a51d9.json`.
+- Rekap: v4 menang 31, seri 12, v2 menang 17. **Win-rate v4 61,7%**, jadi syarat ≥ 60% terpenuhi tipis.
+- Per jenis soal:
+  - ingatan: v4 19–4 (11 seri);
+  - relasi: v4 10–6;
+  - **heldout (dialog bergaya naskah): v2 7–2**.
+- Per bahasa:
+  - EN: v4 15–11;
+  - ID: v4 16–6.
+
+Kesimpulan: v4 jauh lebih baik dalam percakapan yang butuh konteks, tetapi di dialog bergaya naskah masih kalah dari v2.
+Pilihan ini tampaknya dibantu asisten AI (ada ringkasan penilaian), jadi anggap sebagai penilaian berbantuan, bukan
+murni selera pemilik.
+
 ## Definisi "siap training" (cek ini)
 
 Jalankan `python -m nekods ready` (dibuat di langkah A6). Siap kalau **semua** baris hijau:
