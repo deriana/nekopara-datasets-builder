@@ -1,6 +1,15 @@
 # Rencana: dataset chat v2 → siap training
 
-**Status 2026-12-11: SIAP TRAINING (10/10).** `python -m nekods ready` hijau semua. Langkah berikutnya: B4 (upload export ke HF private + push), lalu jalankan notebook di Colab.
+**Model utama sejak 2026-12-12: chat v4 7B.** Di Ollama tersedia sebagai `nekopara-chat`, yang sama persis dengan `nekopara-chatv4-7b`.
+
+- **Kenapa v4:** ingatan konteks 2–3 kali lebih baik dan menang 61,7% atas v2 di banding buta.
+- **Kelemahan v4:** dialog bergaya naskah masih kalah dari v2.
+- **Model cadangan:** `nekopara-chatv2-7b`.
+- **Aplikasi:** pakai nama `nekopara-chat`. Kalau model utama berganti lagi, cukup jalankan `ollama cp <model> nekopara-chat`.
+
+Riwayat run ada di bawah: run 1–2 (3B), run 3 (7B v2), run 4 (v3 + ID), ablation, dan run 5 (v4).
+
+(Status lama 2026-12-11: siap training 10/10.)
 
 ## Training pertama (2026-12-11)
 

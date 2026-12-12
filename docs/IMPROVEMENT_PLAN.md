@@ -1,5 +1,14 @@
 # Rencana perbaikan chat v2 (setelah run 7B, 2026-12-11)
 
+> **Status 2026-12-12:** P0, P2, dan P3 (authored ingatan konteks) selesai, begitu juga P4 (chat v4).
+> v4 menjadi model utama (`nekopara-chat`). Ingatan konteks naik dari 25–43% menjadi 60–76%, dan v4 menang 61,7% atas v2
+> di banding buta.
+>
+> **Yang tersisa:**
+> - dialog bergaya naskah, di mana v2 masih menang 7–2 di banding buta;
+> - P5 (DPO). Bahannya sudah ada di `review/decisions_compare_*.json`, tetapi baru ±120 pilihan dan sebagian dibantu
+>   asisten AI.
+
 Training dan konversi model dijalankan di **Google Colab** (`scripts/colab_train.sh`, `scripts/colab_quantize.sh`).
 PC ini hanya menjalankan model hasilnya (Ollama, RX 6600 8 GB) dan eval.
 
