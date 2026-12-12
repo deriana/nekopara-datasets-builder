@@ -107,6 +107,25 @@ Dugaan penyebabnya belum terbukti:
 
 Langkah yang bisa menjawabnya: ablation dengan data yang sama tanpa ID.
 
+**Ablation (2026-12-12, `nekopara-chatv3noid-7b`).** Data v3 tanpa ID: 764 train, yaitu data v2 ditambah 46 rescue
+JA/EN. Dibuat dengan `export-train --langs ja,en --export-dir dataset/chat_v2/export_noid`. eval_loss terbaik 2,21 (epoch 1).
+
+| Model | emo JA | emo EN | len_ok JA / EN |
+|---|---|---|---|
+| v2 (678, JA+EN) | 49,1 ± 9,2 | 47,4 ± 2,7 | 93,9 / 95,6 |
+| ablation (764, JA+EN) | 44,7 ± 5,3 | 42,1 ± 7,0 | 93,0 / 90,4 |
+| v3 (1146, JA+EN+ID) | 43,9 ± 3,1 | 35,1 ± 13,0 | 86,8 / 94,7 |
+
+Kesimpulan:
+- **Data ID tidak menurunkan JA.** Ablation dan v3 setara di JA.
+- **Data ID kemungkinan menurunkan EN dan membuat jawaban JA lebih panjang.**
+- **46 percakapan rescue tidak membantu.** Ablation sedikit di bawah v2. Semua selisih ini masih di dalam derau (sd 3–13
+  pada n = 38), jadi bukan bukti kuat.
+- **Data yang ditambah sejauh ini tidak terbukti memperbaiki model.** Sebelum ablation atau training berikutnya, eval
+  harus dibuat lebih tajam dulu (P2: heldout lebih besar dan banding buta). Kalau tidak, selisih 5 poin tidak bisa
+  dibedakan dari kebetulan.
+- v2 tetap default. Untuk ID, v2 (persona ID, tanpa training ID) sudah setara v3.
+
 ## Definisi "siap training" (cek ini)
 
 Jalankan `python -m nekods ready` (dibuat di langkah A6). Siap kalau **semua** baris hijau:

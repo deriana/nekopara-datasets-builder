@@ -63,6 +63,12 @@
       "_note": "LoRA chat v3 di Qwen2.5-7B: data JA+EN+ID (1146 train: naskah 654 + 46 rescue, authored 154, TL ID 404), Q4_K_M dibuat ulang lewat colab_quantize.sh. Hasil: kalah dari H (v2) di JA/EN, setara di ID. D:/nekopara_models/qwen2.5/chatv3_7b_2026-12-11_2332/"
     },
     {
+      "key": "J_chatv3noid_7b",
+      "model": "nekopara-chatv3noid-7b",
+      "options": {"temperature": 0.7, "top_p": 0.9, "repeat_penalty": 1.1},
+      "_note": "Ablation: data v3 tanpa ID (764 train = data v2 + 46 rescue JA/EN), Q4_K_M. Membedakan apakah ID atau rescue yang menurunkan v3."
+    },
+    {
       "key": "I3_chatv3_7b_q3km",
       "model": "nekopara-chatv3-7b-q3km",
       "options": {"temperature": 0.7, "top_p": 0.9, "repeat_penalty": 1.1},
