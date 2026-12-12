@@ -177,6 +177,26 @@ def relation_lines(persona_id: str, lang: str, mode: str = "full", context: str 
     return lines
 
 
+def address_ok(body: str, persona_id: str, lang: str) -> bool | None:
+    """Jawaban tidak memakai panggilan-ke-user milik karakter LAIN (mis. Chocola menyebut 'お兄ちゃん').
+
+    Panggilan sendiri dibuang dulu dari teks supaya panggilan yang lebih pendek dan merupakan bagian darinya
+    (Chocola 'ご主人さま' memuat 'ご主人' milik Vanilla) tidak terhitung salah. None bila panggilan belum diisi."""
+    own = _filled(RELATIONS.get(persona_id, {}).get("address_user", {}).get(lang))
+    if not own:
+        return None
+    rest = re.sub(re.escape(own), " ", body, flags=re.I)
+    for other, info in RELATIONS.items():
+        term = _filled(info.get("address_user", {}).get(lang))
+        if other in (persona_id, "kashou") or not term or term.lower() == own.lower() or "{user}" in term:
+            continue  # panggilan berbasis nama ({user}, {user}さん) tidak bisa dibedakan dengan aman
+        pat = rf"\b{re.escape(term)}\b" if term.isascii() else re.escape(term)
+        # panggilan lain yang MEMUAT panggilan sendiri (Vanilla 'ご主人' vs Chocola 'ご主人さま') dicari di teks asli
+        if re.search(pat, body if own.lower() in term.lower() else rest, re.I):
+            return False
+    return True
+
+
 def expected_call(persona_id: str, target: str, lang: str) -> str:
     """Panggilan yang diharapkan saat persona menyebut karakter `target`."""
     me = RELATIONS.get(persona_id, {})
@@ -366,6 +386,8 @@ def score_reply(reply: dict, lang: str, expect: dict, persona_id: str | None = N
         out["memory_ok"] = any(k in body for k in expect["must_contain_any"])
     if lang == "id":
         out["formal"] = is_formal(body)
+    if persona_id:
+        out["address_ok"] = address_ok(body, persona_id, lang)
     target = expect.get("must_mention_char")
     if target and persona_id and target != persona_id:
         out["relation_ok"] = expected_call(persona_id, target, lang).lower() in body.lower()
@@ -481,8 +503,16 @@ def main():
     fields = ["date", "run_id", "candidate", "model", "persona_ver", "prompt_ver", "eval_set", "n",
               "tag_ok", "emo_acc", "len_ok", "lang_leak", "think_leak", "markup", "repetition",
               "truncated", "memory_ok", "relation_ok", "formal_rate", "drift", "toks_per_s", "ttft_ms_p50", "ttft_ms_p95",
-              "cold_start_ms", "vram_mb", "num_ctx", "ollama_ver", "hardware", "notes"]
+              "cold_start_ms", "vram_mb", "num_ctx", "ollama_ver", "hardware", "notes", "address_ok"]
     new_file = not results_path.exists()
+    if not new_file:  # kolom baru (mis. address_ok) ditambahkan ke header lama; baris lama kosong di kolom itu
+        with open(results_path, encoding="utf-8") as f:
+            old = list(csv.DictReader(f))
+        if old and set(fields) - set(old[0]):
+            with open(results_path, "w", newline="", encoding="utf-8") as f:
+                w = csv.DictWriter(f, fieldnames=fields)
+                w.writeheader()
+                w.writerows({k: r.get(k, "") for k in fields} for r in old)
 
     for cand in cands:
         run_id = f"{dt.datetime.now():%Y-%m-%d_%H%M}_{cand['key']}_{set_path.stem}"
@@ -520,7 +550,7 @@ def main():
             "ttft_ms_p95": quantile([r["ttft_ms"] for r in rows], 0.95),
             "cold_start_ms": cold_ms, "vram_mb": vram_mb(args.host, cand["model"]),
             "num_ctx": defaults["num_ctx"], "ollama_ver": ollama_ver,
-            "hardware": args.hardware, "notes": args.notes,
+            "hardware": args.hardware, "notes": args.notes, "address_ok": pct(rows, "address_ok"),
         }
         (out_dir / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
         with open(results_path, "a", newline="", encoding="utf-8") as f:
@@ -543,8 +573,9 @@ def main():
             for k, op, t in gates))
         if summary["formal_rate"] is not None:
             print(f"  formal_rate={summary['formal_rate']}% (makin kecil makin santai; Maple boleh lebih tinggi)")
-        if summary["relation_ok"] is not None:
-            print(f"  relation_ok={summary['relation_ok']}%")
+        for k in ("memory_ok", "relation_ok", "address_ok"):
+            if summary[k] is not None:
+                print(f"  {k}={summary[k]}%")
         print(f"  tok/s={summary['toks_per_s']} TTFT p50/p95={summary['ttft_ms_p50']}/{summary['ttft_ms_p95']} ms "
               f"cold={cold_ms} ms VRAM={summary['vram_mb']} MB")
 
