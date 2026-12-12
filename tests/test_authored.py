@@ -59,5 +59,19 @@ class AuthoredTest(unittest.TestCase):
         self.assertEqual(back[1]["note"], "kaku")
 
 
+
+
+
+class AuthoredTextTest(unittest.TestCase):
+    def test_round_trip(self):
+        from nekods import authored as au
+        rows = [{"id": "chocola-m001", "character": "chocola", "status": "draft", "split": "train",
+                 "turns": [{"user": {"ja": "あ", "en": "a"}, "emo": "HAPPY", "reply": {"ja": "い", "en": "b"}}]},
+                {"id": "maple-m001", "character": "maple", "status": "ok", "split": "train", "turns": []}]
+        txt = au.to_text(rows).replace("ok: ", "ok: N kaku", 1)
+        self.assertNotIn("maple-m001", txt)  # hanya draf
+        self.assertEqual(au.from_text(txt), {"authored:chocola-m001": {"status": "reject", "note": "kaku"}})
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -129,6 +129,40 @@ def queue(rows: list[dict], statuses: tuple[str, ...] = ("draft",)) -> list[dict
     return items
 
 
+def to_text(rows: list[dict], statuses: tuple[str, ...] = ("draft",)) -> str:
+    """Isian ringkas review authored: tiap percakapan EN (+JA rujukan), satu baris `ok:` diisi Y atau N."""
+    lines = ["# Review authored — isi baris 'ok:' dengan Y (pakai) atau N (buang). Boleh tambah catatan setelahnya,",
+             "# mis. 'ok: N terlalu kaku'. Baris kosong = belum diputuskan. Simpan lalu bilang 'sudah'.", ""]
+    n = 0
+    for r in rows:
+        if r.get("status", "draft") not in statuses:
+            continue
+        n += 1
+        lines.append(f"#{n}  {r['character']}   [{r['id']}]")
+        for t in r["turns"]:
+            lines.append(f"  kamu: {t['user']['en']}")
+            lines.append(f"  {r['character']} [{t['emo']}]: {t['reply']['en']}")
+            lines.append(f"      JA: {t['reply']['ja']}")
+        lines += ["ok: ", ""]
+    return "\n".join(lines)
+
+
+def from_text(text: str) -> dict:
+    """Isian ringkas -> keputusan {authored:<id>: {status, note}} (format sama dengan ekspor halaman review)."""
+    dec, rid = {}, None
+    for line in text.splitlines():
+        m = re.match(r"#\d+\s.*\[([^\]]+)\]\s*$", line)
+        if m:
+            rid = m.group(1)
+        elif line.lower().startswith("ok:") and rid:
+            v = line.split(":", 1)[1].strip()
+            if v[:1].upper() in ("Y", "N"):
+                dec[f"authored:{rid}"] = {"status": "accept" if v[:1].upper() == "Y" else "reject",
+                                          "note": v[1:].strip()}
+            rid = None
+    return dec
+
+
 def apply(rows: list[dict], decisions: dict) -> dict:
     cnt = Counter()
     for r in rows:

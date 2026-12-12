@@ -275,6 +275,14 @@ def cmd_authored(a):
         out = review.write_review(items, _review_path(a, "authored"), "authored",
                                   f"Review percakapan authored — {len(items)} draf")
         print(f"review: {out} ({len(items)} item)")
+    if a.text:
+        out = a.out / "review" / "authored_isian.txt"
+        out.write_text(authored.to_text(rows), encoding="utf-8")
+        print(f"isian: {out}")
+    if a.apply_text:
+        dec = authored.from_text(Path(a.apply_text).read_text(encoding="utf-8"))
+        print(f"{len(dec)} keputusan terbaca:", authored.apply(rows, dec))
+        authored.save(rows)
     if a.merge:
         path = a.out / "conversations.jsonl"
         convs, st = authored.merge(list(read_jsonl(path)), rows)
@@ -512,6 +520,8 @@ def main(argv=None):
     p = sub.add_parser("authored", help="percakapan authored (config/authored): status, review HTML, gabung ke dataset")
     p.add_argument("--review", action="store_true", help="buat review/authored.html untuk draf")
     p.add_argument("--merge", action="store_true", help="gabungkan yang disetujui (status ok) ke conversations.jsonl")
+    p.add_argument("--text", action="store_true", help="tulis isian ringkas review/authored_isian.txt (Y/N per draf)")
+    p.add_argument("--apply-text", help="terapkan isian ringkas yang sudah diisi")
     p.set_defaults(fn=cmd_authored)
 
     p = sub.add_parser("ready", help="cek semua syarat siap training (docs/READY_TO_TRAIN.md)")
